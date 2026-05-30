@@ -20,11 +20,10 @@ def regular_savonius_display(turbine: Turbine, twindow: tk.Toplevel):
     if 'beta' not in turbine.specific.keys():
         turbine.specific['beta'] = 0.24
     
-    d = (turbine.d / 2) / (turbine.specific['beta'] + 1)
-    e = d * turbine.specific['beta']
+    d = turbine.d / (2 - turbine.specific['beta'])
+    e = 2 * d - turbine.d
 
     tk.Label(twindow, text=f'\nd - Vane diameter (m): {round(d, 4)}').pack()
     tk.Label(twindow, text=f'e - Vane spacing (m): {round(e, 4)}').pack()
-    print(e/d)
 
 lookup = {'regular_savonius': {'name': 'Regular Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display}}
