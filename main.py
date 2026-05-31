@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter.messagebox import showerror, showwarning, showinfo
+import tkinter.messagebox as msg
 from functools import partial
 from special import *
 
@@ -28,7 +28,7 @@ def newt_func(input_h: tk.Entry, input_d: tk.Entry, dvar: tk.StringVar, nwindow:
             row += 1
             column = 0
     except:
-        showerror('Error', 'Make sure that all inputs that require numbers have valid values.')
+        msg.showerror('Error', 'Make sure that all inputs that require numbers have valid values.')
 
 row, column = 2, 0
 
@@ -55,10 +55,12 @@ def new_turbine():
 
 def turbine_data(index: int):
     twindow = tk.Toplevel()
-    twindow.wm_title(f'Turbine no. {index}: VAWTSoftware')
+    twindow.wm_title(f'Turbine no. {index+1}: VAWTSoftware')
 
     lookup[turbines[index].kind]['func'](turbines[index], twindow)
 
+    model_button = tk.Button(twindow, text='Generate 3D model', command=partial(lookup[turbines[index].kind]['func_3d'], turbines[index]))
+    model_button.pack()
 
 button = tk.Button(root, text="Create new...", command=new_turbine)
 button.grid(row=0, column=0)

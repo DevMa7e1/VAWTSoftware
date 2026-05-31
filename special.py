@@ -1,5 +1,7 @@
 import tkinter as tk
+import tkinter.filedialog
 import formulas
+import meshmaker
 
 class Turbine:
     def __init__(self, h: float, d: float, kind: str) -> None:
@@ -26,4 +28,18 @@ def regular_savonius_display(turbine: Turbine, twindow: tk.Toplevel):
     tk.Label(twindow, text=f'\nd - Vane diameter (m): {round(d, 4)}').pack()
     tk.Label(twindow, text=f'e - Vane spacing (m): {round(e, 4)}').pack()
 
-lookup = {'regular_savonius': {'name': 'Regular Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display}}
+def regular_savonius_model(turbine: Turbine):
+    filename = tkinter.filedialog.asksaveasfilename(initialdir = "/",
+                                          title = "Save 3D model",
+                                          filetypes = (('STL 3D model', '.stl'), ))
+    if type(filename) != tuple and filename != '':
+        d = turbine.d / (2 - turbine.specific['beta'])
+        e = 2 * d - turbine.d
+
+        m1 = meshmaker.triangulate(*meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0), turbine.h)
+        m2 = meshmaker.triangulate(*meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0), turbine.h)
+
+        meshmaker.export_mesh(filename, m1, m2)
+
+
+lookup = {'regular_savonius': {'name': 'Regular Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model}}
