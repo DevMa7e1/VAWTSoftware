@@ -2,6 +2,7 @@ import tkinter as tk
 import tkinter.filedialog
 import formulas
 import meshmaker
+from tkinter.messagebox import showerror
 
 class Turbine:
     def __init__(self, h: float, d: float, kind: str) -> None:
@@ -29,17 +30,57 @@ def regular_savonius_display(turbine: Turbine, twindow: tk.Toplevel):
     tk.Label(twindow, text=f'e - Vane spacing (m): {round(e, 4)}').pack()
 
 def regular_savonius_model(turbine: Turbine):
+    askwindow = tk.Toplevel()
+    
+    wl_label = tk.Label(askwindow, text='Wall thickness (m):')
+    wl_text = tk.Entry(askwindow)
+    wl_label.pack()
+    wl_text.pack()
+
+    top_var = tk.IntVar(askwindow)
+    top_check = tk.Checkbutton(askwindow, variable=top_var, onvalue=1, offvalue=0, text='Add a top plate')
+    top_check.pack()
+
+    bottom_var = tk.IntVar(askwindow)
+    bottom_check = tk.Checkbutton(askwindow, variable=bottom_var, onvalue=1, offvalue=0, text='Add a bottom plate')
+    bottom_check.pack()
+
+    done_var = tk.IntVar(askwindow)
+    done_check = tk.Checkbutton(askwindow, variable=done_var, onvalue=1, offvalue=1, text='Done')
+    done_check.pack()
+
+    while done_var.get() != 1:
+        askwindow.update()
+    try:
+        top = top_var.get() == 1
+        bottom = bottom_var.get() == 1
+        thickness = float(wl_text.get())
+    except:
+        showerror('Error', 'Wall thickness value is not a number.')
+        raise Exception("Wall thickness is not a number.")
+    askwindow.destroy()
+
     filename = tkinter.filedialog.asksaveasfilename(initialdir = "/",
-                                          title = "Save 3D model",
-                                          filetypes = (('STL 3D model', '.stl'), ))
+                                      title = "Save 3D model",
+                                      filetypes = (('STL 3D model', '.stl'), ))
     if type(filename) != tuple and filename != '':
         d = turbine.d / (2 - turbine.specific['beta'])
         e = 2 * d - turbine.d
-
-        m1 = meshmaker.triangulate(*meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0), turbine.h)
-        m2 = meshmaker.triangulate(*meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0), turbine.h)
-
-        meshmaker.export_mesh(filename, m1, m2)
+        meshes = []
+        x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
+        x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
+        xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+        meshes.append(meshmaker.triangulate(xp, yp, 0, turbine.h))
+        x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
+        x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
+        xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+        meshes.append(meshmaker.triangulate(xp, yp, 0, turbine.h))
+        if top:
+            meshes.append(meshmaker.triangulate(*meshmaker.make_arc(0, 0, turbine.d, -turbine.d / 2, 0, -turbine.d/2, 0), turbine.h, 1))
+        if bottom:
+            meshes.append(meshmaker.triangulate(*meshmaker.make_arc(0, 0, turbine.d, -turbine.d / 2, 0, -turbine.d/2, 0), turbine.h, 1))
+        
+        meshmaker.export_mesh(filename, *meshes)
 
 
 lookup = {'regular_savonius': {'name': 'Regular Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model}}
