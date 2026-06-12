@@ -2,7 +2,11 @@ import numpy as np
 import matplotlib.pyplot as plt
 import math
 from stl import mesh
-from scipy.spatial import Delaunay
+from vtkmodules.vtkFiltersGeneral import vtkContourTriangulator
+from vtkmodules.vtkCommonCore import vtkPoints
+from vtkmodules.vtkCommonDataModel import vtkPolyData, vtkCellArray
+from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData, vtkPolyLine
+
 
 res_general = 0.01
 resZ = 0.01
@@ -28,15 +32,19 @@ def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, reverse = False):
 
     distance_start = math.sqrt(abs(-r - (x1 - x)) ** 2 + abs(y1 - y) ** 2)
     angle_start = math.acos((r ** 2 + r ** 2 - distance_start ** 2) / (2 * r * r)) / math.pi / 2
-
+    scenario = False
     if angle_start == angle_points and angle_points == 0:
         angle_start = 0
         angle_points = 1
+        scenario = True
     for i in np.arange(angle_start, angle_start+angle_points, res_general):
         xval = -(x + math.cos(i * math.pi * 2) * r)
         yval = -(y + math.sin(i * math.pi * 2) * r)
         xp.append(xval)
         yp.append(yval)
+    if scenario:
+        xp.append(xp[0])
+        yp.append(yp[0])
     return (xp, yp)
 
 def triangulate(xp, yp, z, height):
@@ -53,28 +61,61 @@ def triangulate(xp, yp, z, height):
                                   [px[1]*1000, py[1]*1000, z] ])
     return m
 
+def convert_to_ndarray(triangles):
+    m = np.zeros(len(triangles), dtype=mesh.Mesh.dtype)
+    j = 0
+    for i in triangles:
+        m['vectors'][j] = np.array([[i[0][0] * 1000, i[0][1] * 1000, i[0][2] * 1000],
+                              [i[1][0] * 1000, i[1][1] * 1000, i[1][2] * 1000],
+                              [i[2][0] * 1000, i[2][1] * 1000, i[2][2] * 1000]])
+        j += 1
+    return m
+def extrude(xp, yp, z, height):
+    triangles = []
+    for i in range(len(xp)-1):
+        px = (xp[i], xp[i+1])
+        py = (yp[i], yp[i+1])
+        triangles.append([ [px[0], py[0], z],
+                                [px[1], py[1], z],
+                                [px[0], py[0], z+height] ])
+
+        triangles.append([ [px[0], py[0], z+height],
+                                  [px[1], py[1], z+height],
+                                  [px[1], py[1], z] ])
+    return triangles
+
 def make_points_3d(xp, yp, z):
     return (xp, yp, [z] * len(xp))
         
-def p2p_connetion(points1, points2):
-    triangles = []
-    x, y = points1[0], points1[1]
-    points = np.zeros([len(x), 2])
-    for i in range(len(points)):
-        points[i][0] = x[i]
-        points[i][1] = y[i]
-    tri = Delaunay(points)
-    triangles = [points[tri.simplices]]
-    x, y = points2[0], points2[1]
-    points = np.zeros([len(x), 2])
-    for i in range(len(points)):
-        points[i][0] = x[i]
-        points[i][1] = y[i]
-    tri = Delaunay(points)
-    triangles.append(points[tri.simplices])
-    tri = []
+def fill(x, y, z):
+    points = vtkPoints()
     for i in range(len(x)):
-        pass
+        points.InsertNextPoint(x[i], y[i], 0)
+    polyLine = vtkPolyLine()
+    polyLine.GetPointIds().SetNumberOfIds(len(x))
+    for i in range(0, len(x)):
+        polyLine.GetPointIds().SetId(i, i)
+    cells = vtkCellArray()
+    cells.InsertNextCell(polyLine)
+    polyData = vtkPolyData()
+    polyData.SetPoints(points)
+    polyData.SetLines(cells)
+    ct = vtkContourTriangulator()
+    ct.SetInputData(polyData)
+    ct.Update()
+    data: vtkPolyData = ct.GetOutput()
+    polys = data.GetPolys()
+    pts: vtkPoints = data.GetPoints()
+    triangles = []
+    for i in range(polys.GetNumberOfCells()):
+        ps0 = polys.GetCellPointAtId(i, 0)
+        ps1 = polys.GetCellPointAtId(i, 1)
+        ps2 = polys.GetCellPointAtId(i, 2)
+        triangles.append([ [pts.GetPoint(ps0)[0], pts.GetPoint(ps0)[1], z],
+                                [pts.GetPoint(ps1)[0], pts.GetPoint(ps1)[1], z],
+                                [pts.GetPoint(ps2)[0], pts.GetPoint(ps2)[1], z] ])
+    return triangles
+    
 
 def make_line(x1, y1, x2, y2):
     xp = []

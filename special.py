@@ -70,17 +70,28 @@ def regular_savonius_model(turbine: Turbine):
         x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
         x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
-        meshes.append(meshmaker.triangulate(xp, yp, 0, turbine.h))
+        meshes.append(meshmaker.fill(xp, yp, 0))
+        meshes.append(meshmaker.fill(xp, yp, turbine.h))
+        meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
         x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
         x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
-        meshes.append(meshmaker.triangulate(xp, yp, 0, turbine.h))
+        meshes.append(meshmaker.fill(xp, yp, 0))
+        meshes.append(meshmaker.fill(xp, yp, turbine.h))
+        meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
         if top:
-            meshes.append(meshmaker.triangulate(*meshmaker.make_arc(0, 0, turbine.d, -turbine.d / 2, 0, -turbine.d/2, 0), turbine.h, 1))
+            meshes.append(meshmaker.extrude(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h, thickness))
+            meshes.append(meshmaker.fill(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h))
+            meshes.append(meshmaker.fill(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h+thickness))
         if bottom:
-            meshes.append(meshmaker.triangulate(*meshmaker.make_arc(0, 0, turbine.d, -turbine.d / 2, 0, -turbine.d/2, 0), turbine.h, 1))
-        
-        meshmaker.export_mesh(filename, *meshes)
+            meshes.append(meshmaker.extrude(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), -thickness, thickness))
+            meshes.append(meshmaker.fill(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), -thickness))
+            meshes.append(meshmaker.fill(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), 0))
+        a = []
+        for i in meshes:
+            a += i
+        mesh = meshmaker.convert_to_ndarray(a)
+        meshmaker.export_mesh(filename, mesh)
 
 
 lookup = {'regular_savonius': {'name': 'Regular Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model}}
