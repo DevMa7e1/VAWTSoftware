@@ -47,20 +47,6 @@ def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, reverse = False):
         yp.append(yp[0])
     return (xp, yp)
 
-def triangulate(xp, yp, z, height):
-    m = np.zeros(2*len(xp)-1, dtype=mesh.Mesh.dtype)
-    for i in range(len(xp)-1):
-        px = (xp[i], xp[i+1])
-        py = (yp[i], yp[i+1])
-        m['vectors'][i*2] = np.array([ [px[0]*1000, py[0]*1000, z],
-                                [px[1]*1000, py[1]*1000, z],
-                                [px[0]*1000, py[0]*1000, z+height*1000] ])
-
-        m['vectors'][i*2+1] = np.array([ [px[0]*1000, py[0]*1000, z+height*1000],
-                                  [px[1]*1000, py[1]*1000, z+height*1000],
-                                  [px[1]*1000, py[1]*1000, z] ])
-    return m
-
 def convert_to_ndarray(triangles):
     m = np.zeros(len(triangles), dtype=mesh.Mesh.dtype)
     j = 0
@@ -70,18 +56,58 @@ def convert_to_ndarray(triangles):
                               [i[2][0] * 1000, i[2][1] * 1000, i[2][2] * 1000]])
         j += 1
     return m
+
+def point_to_point(xp1, yp1, xp2, yp2, z, height):
+    triangles = []
+    if len(xp1) != len(xp2) or len(yp1) != len(yp2) or len(xp1) != len(yp2):
+        raise Exception("Cannot create a point to point triangle mesh if the two profiles have a different quantity of points.")
+    for i in range(len(xp1)-1):
+        x11, y11, z11 = xp1[i], yp1[i], z
+        x12, y12, z12 = xp1[i+1], yp1[i+1], z
+        x21, y21, z21 = xp2[i], yp2[i], z + height
+        x22, y22, z22 = xp2[i+1], yp2[i+1], z + height
+        triangles.append([ [x11, y11, z11],
+                        [x12, y12, z12],
+                        [x22, y22, z22]])
+        triangles.append([ [x21, y21, z21],
+                        [x22, y22, z22],
+                        [x11, y11, z11]])
+    return triangles
+
+def helix_extrude(xp, yp, angle, height, zstart = 0):
+    triangles = []
+    for i in np.arange(0, 1, res_general):
+        z_bottom = zstart + height * i
+        z_top = zstart + height * (i + res_general)
+        angle_start = i * angle
+        angle_end = (i + res_general) * angle
+        xp1, yp1 = rotate_profile_around_origin(xp, yp, angle_start)
+        xp2, yp2 = rotate_profile_around_origin(xp, yp, angle_end)
+        triangles += point_to_point(xp1, yp1, xp2, yp2, z_bottom, z_top - z_bottom)
+    return triangles
+
+def rotate_profile_around_origin(xp, yp, angle):
+    xpn, ypn = [], []
+    angle = angle / 180 * math.pi
+    for i in range(len(xp)):
+        x = xp[i] * math.cos(angle) - yp[i] * math.sin(angle)
+        y = yp[i] * math.cos(angle) + xp[i] * math.sin(angle)
+        xpn.append(x)
+        ypn.append(y)
+    return xpn, ypn
+
 def extrude(xp, yp, z, height):
     triangles = []
     for i in range(len(xp)-1):
         px = (xp[i], xp[i+1])
         py = (yp[i], yp[i+1])
         triangles.append([ [px[0], py[0], z],
-                                [px[1], py[1], z],
-                                [px[0], py[0], z+height] ])
+                        [px[1], py[1], z],
+                        [px[0], py[0], z+height] ])
 
         triangles.append([ [px[0], py[0], z+height],
-                                  [px[1], py[1], z+height],
-                                  [px[1], py[1], z] ])
+                        [px[1], py[1], z+height],
+                        [px[1], py[1], z] ])
     return triangles
 
 def make_points_3d(xp, yp, z):
@@ -140,17 +166,8 @@ def stitch(xp1, yp1, xp2, yp2):
     yp.append(yp[0])
     return xp, yp
 
-def export_mesh(name, *meshes: np.ndarray):
-    total = 0
-    for i in meshes:
-        total += len(i)
-    m = np.zeros(total, dtype=mesh.Mesh.dtype)
-    i = 0
-    for msh in meshes:
-        for t in msh['vectors']:
-            m['vectors'][i] = t
-            i += 1
-    mesh.Mesh(m).save(name) #type: ignore
+def export_mesh(name, msh):
+    mesh.Mesh(msh).save(name) #type: ignore
 
 def plot_points(xp, yp):
     plt.plot(xp, yp)

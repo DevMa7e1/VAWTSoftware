@@ -37,6 +37,12 @@ def regular_savonius_model(turbine: Turbine):
     wl_label.pack()
     wl_text.pack()
 
+    ha_label = tk.Label(askwindow, text='Top rotation angle (deg):')
+    ha_text = tk.Entry(askwindow)
+    ha_text.insert(tk.END, '0')
+    ha_label.pack()
+    ha_text.pack()
+
     top_var = tk.IntVar(askwindow)
     top_check = tk.Checkbutton(askwindow, variable=top_var, onvalue=1, offvalue=0, text='Add a top plate')
     top_check.pack()
@@ -55,9 +61,10 @@ def regular_savonius_model(turbine: Turbine):
         top = top_var.get() == 1
         bottom = bottom_var.get() == 1
         thickness = float(wl_text.get())
+        helicalization = float(ha_text.get())
     except:
-        showerror('Error', 'Wall thickness value is not a number.')
-        raise Exception("Wall thickness is not a number.")
+        showerror('Error', 'Wall thickness or top rotation angle value is invalid.')
+        raise Exception("Wall thickness or rotation angle value is invalid.")
     askwindow.destroy()
 
     filename = tkinter.filedialog.asksaveasfilename(initialdir = "/",
@@ -67,18 +74,32 @@ def regular_savonius_model(turbine: Turbine):
         d = turbine.d / (2 - turbine.specific['beta'])
         e = 2 * d - turbine.d
         meshes = []
-        x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
-        x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
-        xp, yp = meshmaker.stitch(x1, y1, x2, y2)
-        meshes.append(meshmaker.fill(xp, yp, 0))
-        meshes.append(meshmaker.fill(xp, yp, turbine.h))
-        meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
-        x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
-        x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
-        xp, yp = meshmaker.stitch(x1, y1, x2, y2)
-        meshes.append(meshmaker.fill(xp, yp, 0))
-        meshes.append(meshmaker.fill(xp, yp, turbine.h))
-        meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
+        if helicalization == 0:
+            x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
+            x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
+            xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+            meshes.append(meshmaker.fill(xp, yp, 0))
+            meshes.append(meshmaker.fill(xp, yp, turbine.h))
+            meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
+            x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
+            x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
+            xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+            meshes.append(meshmaker.fill(xp, yp, 0))
+            meshes.append(meshmaker.fill(xp, yp, turbine.h))
+            meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
+        else:
+            x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
+            x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
+            xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+            meshes.append(meshmaker.fill(xp, yp, 0))
+            meshes.append(meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h))
+            meshes.append(meshmaker.helix_extrude(xp, yp, helicalization, turbine.h))
+            x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
+            x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
+            xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+            meshes.append(meshmaker.fill(xp, yp, 0))
+            meshes.append(meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h))
+            meshes.append(meshmaker.helix_extrude(xp, yp, helicalization, turbine.h))
         if top:
             meshes.append(meshmaker.extrude(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h, thickness))
             meshes.append(meshmaker.fill(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h))
