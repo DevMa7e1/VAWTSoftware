@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import math
-from stl import mesh
+import stl
 from vtkmodules.vtkFiltersGeneral import vtkContourTriangulator
 from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import vtkPolyData, vtkCellArray
@@ -47,15 +47,16 @@ def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, reverse = False):
         yp.append(yp[0])
     return (xp, yp)
 
-def convert_to_ndarray(triangles):
-    m = np.zeros(len(triangles), dtype=mesh.Mesh.dtype)
+def convert_to_mesh(triangles):
+    msh: stl.mesh.Mesh = stl.mesh.Mesh(np.zeros([len(triangles)], dtype=stl.mesh.Mesh.dtype)) #type: ignore
     j = 0
+    triangles = np.array(triangles)
     for i in triangles:
-        m['vectors'][j] = np.array([[i[0][0] * 1000, i[0][1] * 1000, i[0][2] * 1000],
-                              [i[1][0] * 1000, i[1][1] * 1000, i[1][2] * 1000],
-                              [i[2][0] * 1000, i[2][1] * 1000, i[2][2] * 1000]])
+        for p in range(3):
+            msh.vectors[j][p] = np.round(i[p,:] * 1000, 4)
         j += 1
-    return m
+    msh.update_normals()
+    return msh
 
 def point_to_point(xp1, yp1, xp2, yp2, z, height):
     triangles = []
@@ -69,9 +70,9 @@ def point_to_point(xp1, yp1, xp2, yp2, z, height):
         triangles.append([ [x11, y11, z11],
                         [x12, y12, z12],
                         [x22, y22, z22]])
-        triangles.append([ [x21, y21, z21],
+        triangles.append([ [x11, y11, z11],
                         [x22, y22, z22],
-                        [x11, y11, z11]])
+                        [x21, y21, z21]])
     return triangles
 
 def helix_extrude(xp, yp, angle, height, zstart = 0):
@@ -103,11 +104,11 @@ def extrude(xp, yp, z, height):
         py = (yp[i], yp[i+1])
         triangles.append([ [px[0], py[0], z],
                         [px[1], py[1], z],
-                        [px[0], py[0], z+height] ])
+                        [px[1], py[1], z+height] ])
 
-        triangles.append([ [px[0], py[0], z+height],
+        triangles.append([ [px[0], py[0], z],
                         [px[1], py[1], z+height],
-                        [px[1], py[1], z] ])
+                        [px[0], py[0], z+height] ])
     return triangles
 
 def make_points_3d(xp, yp, z):
@@ -167,7 +168,7 @@ def stitch(xp1, yp1, xp2, yp2):
     return xp, yp
 
 def export_mesh(name, msh):
-    mesh.Mesh(msh).save(name) #type: ignore
+    msh.save(name) #type: ignore
 
 def plot_points(xp, yp):
     plt.plot(xp, yp)

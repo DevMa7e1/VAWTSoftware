@@ -111,7 +111,7 @@ def regular_savonius_model(turbine: Turbine):
         a = []
         for i in meshes:
             a += i
-        mesh = meshmaker.convert_to_ndarray(a)
+        mesh = meshmaker.convert_to_mesh(a)
         meshmaker.export_mesh(filename, mesh)
 
 
