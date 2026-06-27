@@ -6,7 +6,8 @@ from vtkmodules.vtkFiltersGeneral import vtkContourTriangulator
 from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import vtkPolyData, vtkCellArray
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData, vtkPolyLine
-
+import trimesh
+from tkinter.messagebox import showinfo
 
 res_general = 0.01
 resZ = 0.01
@@ -113,7 +114,7 @@ def extrude(xp, yp, z, height):
 
 def make_points_3d(xp, yp, z):
     return (xp, yp, [z] * len(xp))
-        
+
 def fill(x, y, z):
     points = vtkPoints()
     for i in range(len(x)):
@@ -168,7 +169,14 @@ def stitch(xp1, yp1, xp2, yp2):
     return xp, yp
 
 def export_mesh(name, msh):
-    msh.save(name) #type: ignore
+    vertices = msh.vectors.reshape(-1, 3)
+    faces = np.arange(len(vertices)).reshape(-1, 3)
+
+    trimsh = trimesh.Trimesh(vertices, faces, process=True)
+    trimsh.fix_normals()
+    trimsh.fill_holes()
+    trimsh.export(name, 'stl')
+    showinfo("Success", "Mesh exported.")
 
 def plot_points(xp, yp):
     plt.plot(xp, yp)
