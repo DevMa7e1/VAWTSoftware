@@ -2,6 +2,7 @@ import tkinter as tk
 import tkinter.messagebox as msg
 from functools import partial
 from special import *
+import designer
 
 root = tk.Tk()
 
@@ -128,5 +129,7 @@ def tspec_params(index: int):
 
 button = tk.Button(root, text="Create new...", command=new_turbine)
 button.grid(row=0, column=0)
+button2 = tk.Button(root, text="Designer", command=designer.init_designer)
+button2.grid(row=0, column=1)
 
 root.mainloop()
