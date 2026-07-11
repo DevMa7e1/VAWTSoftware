@@ -2,6 +2,8 @@ from PIL import Image, ImageTk
 import numpy as np
 import tkinter as tk
 import math
+import meshmaker
+from copy import copy
 
 class Point:
     def __init__(self, name, position):
@@ -30,6 +32,17 @@ class Arc:
     def __call__(self):
         return evaluate(self.c), evaluate(self.p1), evaluate(self.p2), self.d, self.ba
 
+class Separator:
+    def __init__(self):
+        pass
+
+class CopyRotate:
+    def __init__(self, deg):
+        self.deg = deg
+    def __call__(self):
+        return self.deg
+
+
 raw = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
 image: ImageTk.PhotoImage = None #type: ignore
 the_label: tk.Label = None #type: ignore
@@ -47,6 +60,8 @@ def init_designer():
     cmd_in.grid(column=0, row=1)
     run = tk.Button(designer, text='Run', command=run_cmd)
     run.grid(column=1, row=1)
+    turn = tk.Button(designer, text='Turn into a turbine', command=turn_into_profiles)
+    turn.grid(column=0, row=2)
 
 elements = []
 
@@ -82,37 +97,44 @@ def run_cmd():
             if len(parts) == 6:
                 elements.append(Arc(parts[1], parts[3], parts[4], parts[2], parts[5].lower() == 'yes'))
                 draw_arc(elements[-1])
+        case 'rotate':
+            if len(parts) == 3:
+                for i in elements:
+                    if type(i) == Point:
+                        if i.is_it(parts[1]):
+                            elements[elements.index(i)] = rotate_point(i, float(parts[2]))
+                            redraw_all()
+        case 'sep':
+            elements.append(Separator())
+        case 'cpr':
+            if len(parts) == 2:
+                elements.append(CopyRotate(float(parts[1])))
     update()
 
 def draw_point(point: Point):
     global raw
-    for x in range(0, 10):
-        for y in range(0, 10):
-            xc = min(mapp(point()[0], 0, 1, 0, 500)+x, 499)
-            yc = min(mapp(point()[1], 0, 1, 0, 500)+y, 499)
-            raw[xc][yc] = [0] * 3
+    for x in range(0, 5):
+        for y in range(0, 5):
+            xc, yc = convert_pos_to_screen(point()[0], point()[1])
+
+            if xc + x > 499:
+                xc = 499
+            else:
+                xc += x
+            
+            if yc + y > 499:
+                yc = 499
+            else:
+                yc += y
+
+            raw[yc][xc] = [0] * 3
 
 def draw_line(line: Line):
-    smallestX = min(line()[0][0], line()[1][0])
-    biggestX = max(line()[0][0], line()[1][0])
-    smallestY = min(line()[0][1], line()[1][1])
-    biggestY = max(line()[0][1], line()[1][1])
-    if biggestX - smallestX > biggestY - smallestY:
-        for xinc in np.arange(smallestX, biggestX, 1/500):
-            x = smallestX + xinc
-            fraction = xinc / (biggestX - smallestX)
-            y = sweep(smallestY, biggestY, fraction)
-            xc = mapp(x, 0, 1, 0, 500)
-            yc = mapp(y, 0, 1, 0, 500)
-            raw[xc][yc] = [0] * 3
-    else:
-        for yinc in np.arange(smallestY, biggestY, 1/500):
-            fraction = yinc / (biggestY - smallestY)
-            x = sweep(smallestX, biggestY, fraction)
-            y = smallestY + yinc
-            xc = mapp(x, 0, 1, 0, 500)
-            yc = mapp(y, 0, 1, 0, 500)
-            raw[xc][yc] = [0] * 3
+    for i in np.arange(0, 1, 1/1000):
+        x = sweep(line()[0][0], line()[1][0], i)
+        y = sweep(line()[0][1], line()[1][1], i)
+        xc, yc = convert_pos_to_screen(x, y)
+        raw[xc][yc] = [0] * 3
 
 def draw_arc(arc: Arc):
     xp = []
@@ -153,9 +175,29 @@ def draw_arc(arc: Arc):
         yp.append(yp[0])
     
     for i in range(len(xp)):
-        xpd = mapp(xp[i], 0, 1, 0, 500)
-        ypd = mapp(yp[i], 0, 1, 0, 500)
-        raw[xpd][ypd] = [0] * 3
+        xpd, ypd = convert_pos_to_screen(xp[i], yp[i])
+        raw[ypd][xpd] = [0] * 3
+
+def rotate_point(point: Point, angle):
+    angle = angle / 180 * math.pi
+    x = point()[0] * math.cos(angle) - point()[1] * math.sin(angle)
+    y = point()[1] * math.cos(angle) + point()[0] * math.sin(angle)
+    return Point(point.name, f"({str(x)},{str(y)})")
+
+def redraw_all():
+    global raw, Point, Line, Arc
+    raw = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
+    for i in elements:
+        if type(i) == Point:
+            draw_point(i)
+        elif type(i) == Line:
+            draw_line(i)
+        elif type(i) == Arc:
+            draw_arc(i)
+    update()
+
+def convert_pos_to_screen(x, y):
+    return mapp(x, -1, 1, 0, 500), mapp(y, -1, 1, 0, 500)
 
 def update():
     global image
@@ -167,3 +209,51 @@ def mapp(x, in_min, in_max, out_min, out_max):
 
 def sweep(start, end, fraction):
     return (end - start) * fraction + start
+
+perimg = None
+
+def turn_into_profiles():
+    global perimg
+    profiles = []
+    pxp, pyp = [], []
+
+    for i in elements:
+        if type(i) == Line:
+            x1, y1 = i()[0]
+            x2, y2 = i()[1]
+            xp, yp = meshmaker.make_line(x1, y1, x2, y2)
+            pxp += xp
+            pyp += yp
+        elif type(i) == Arc:
+            x, y = i()[0]
+            x1, y1 = i()[1]
+            x2, y2 = i()[2]
+            d = i()[3]
+            ba = i()[4]
+            xp, yp = meshmaker.make_arc(x, y, d, x1, y1, x2, y2, ba)
+            pxp += xp
+            pyp += yp
+        elif type(i) == Separator:
+            profiles.append((copy(pxp), copy(pyp)))
+            pxp.clear()
+            pyp.clear()
+        elif type(i) == CopyRotate:
+            profiles.append((copy(pxp), copy(pyp)))
+            pxp.clear()
+            pyp.clear()
+            pxp, pyp = meshmaker.rotate_profile_around_origin(profiles[-1][0], profiles[-1][1], i())
+    profiles.append((pxp, pyp))
+
+    showwindow = tk.Toplevel()
+    r = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
+    for j in profiles:
+        for i in range(len(j[0])):
+            x = j[0][i]
+            y = j[1][i]
+            xp, yp = convert_pos_to_screen(x, y)
+            r[xp][yp] = [0] * 3
+    img = ImageTk.PhotoImage(Image.fromarray(r))
+    perimg = img
+    label = tk.Label(showwindow, image=perimg)
+    label.pack()
+
