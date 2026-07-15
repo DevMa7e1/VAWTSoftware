@@ -42,6 +42,11 @@ class CopyRotate:
     def __call__(self):
         return self.deg
 
+class CutAtCircle:
+    def __init__(self, d):
+        self.d = d
+    def __call__(self):
+        return self.d
 
 raw = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
 image: ImageTk.PhotoImage = None #type: ignore
@@ -106,9 +111,13 @@ def run_cmd():
                             redraw_all()
         case 'sep':
             elements.append(Separator())
-        case 'cpr':
+        case 'copy-rotate':
             if len(parts) == 2:
                 elements.append(CopyRotate(float(parts[1])))
+        case 'cut-at-circle':
+            if len(parts) == 2:
+                elements.append(CutAtCircle(float(parts[1])))
+                redraw_all()
     update()
 
 def draw_point(point: Point):
@@ -161,7 +170,7 @@ def draw_arc(arc: Arc):
     distance_start = math.sqrt(abs(-r - (x1 - x)) ** 2 + abs(y1 - y) ** 2)
     angle_start = math.acos((r ** 2 + r ** 2 - distance_start ** 2) / (2 * r * r)) / math.pi / 2
     scenario = False
-    if angle_start == angle_points and angle_points == 0:
+    if (x1, y1) == (x2, y2):
         angle_start = 0
         angle_points = 1
         scenario = True
@@ -185,7 +194,7 @@ def rotate_point(point: Point, angle):
     return Point(point.name, f"({str(x)},{str(y)})")
 
 def redraw_all():
-    global raw, Point, Line, Arc
+    global raw
     raw = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
     for i in elements:
         if type(i) == Point:
@@ -194,10 +203,26 @@ def redraw_all():
             draw_line(i)
         elif type(i) == Arc:
             draw_arc(i)
+        elif type(i) == CutAtCircle:
+            for x in range(500):
+                for y in range(500):
+                    dx = (x-250) / 250
+                    dy = (y-250) / 250
+                    if math.sqrt(dx**2 + dy**2) * 2 > i():
+                        raw[x][y] = [255] * 3
     update()
 
 def convert_pos_to_screen(x, y):
-    return mapp(x, -1, 1, 0, 500), mapp(y, -1, 1, 0, 500)
+    xc, yc = mapp(x, -1, 1, 0, 500), mapp(y, -1, 1, 0, 500)
+    if xc > 499:
+        xc = 499
+    if yc > 499:
+        yc = 499
+    if xc < 0:
+        xc = 0
+    if yc < 0:
+        yc = 0
+    return xc, yc
 
 def update():
     global image
