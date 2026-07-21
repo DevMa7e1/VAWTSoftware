@@ -9,8 +9,7 @@ from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData, vtkPolyLine
 import trimesh
 from tkinter.messagebox import showinfo
 
-res_general = 0.01
-resZ = 0.01
+res_general = 0.001
 
 def sweep(start, finish, amount):
     return start + (finish-start) * amount
@@ -34,7 +33,7 @@ def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, reverse = False):
     distance_start = math.sqrt(abs(-r - (x1 - x)) ** 2 + abs(y1 - y) ** 2)
     angle_start = math.acos((r ** 2 + r ** 2 - distance_start ** 2) / (2 * r * r)) / math.pi / 2
     scenario = False
-    if angle_start == angle_points and angle_points == 0:
+    if (x1, x2) == (y1, y2):
         angle_start = 0
         angle_points = 1
         scenario = True
