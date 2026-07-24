@@ -5,6 +5,8 @@ import math
 import meshmaker
 from copy import copy
 from functools import partial
+from tkinter import filedialog
+from tkinter.messagebox import showerror
 
 class Point:
     def __init__(self, name, position):
@@ -29,7 +31,7 @@ class Arc:
         self.p1 = position1
         self.p2 = position2
         self.ba = big_arc
-        self.d = int(diameter)
+        self.d = float(diameter)
     def __call__(self):
         return evaluate(self.c), evaluate(self.p1), evaluate(self.p2), self.d, self.ba
 
@@ -63,7 +65,14 @@ cmd_in: tk.Entry = None #type: ignore
 px, py = [], []
 
 def init_designer():
-    global designer, the_label, cmd_in, image
+    global designer, the_label, cmd_in, image, raw, image, px, py, elements
+    raw = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
+    image = None #type: ignore
+    the_label = None #type: ignore
+    designer = None #type: ignore
+    cmd_in = None #type: ignore
+    px, py = [], []
+    elements = []
     designer = tk.Toplevel()
     designer.wm_title("VAWTSoftware Profile Designer")
     image = ImageTk.PhotoImage(Image.fromarray(raw, 'RGB'))
@@ -306,12 +315,58 @@ profiles[-1] = [copy(xp), copy(yp)]\n'''
     perimg = img
     label = tk.Label(showwindow, image=perimg)
     label.pack()
-    label2 = tk.Label(showwindow, text="Done! The resulting profile can be used directly or turned into code.")
+    label2 = tk.Label(showwindow, text="Done! The resulting profile can now be turned into a 3D model.")
     label2.pack()
     frame = tk.Frame(showwindow)
     frame.pack()
-    button1 = tk.Button(frame, text="Make 3D")
+    button1 = tk.Button(frame, text="Make 3D", command=partial(make_3d, profiles))
     button1.grid(column=0, row=0)
-    button2 = tk.Button(frame, text="Copy code to clipboard", command=partial(designer.clipboard_append, code))
-    button2.grid(column=1, row=0)
+    #button2 = tk.Button(frame, text="Copy code to clipboard", command=partial(designer.clipboard_append, code))
+    #button2.grid(column=1, row=0)
 
+def make_3d(profiles):
+    askwindow = tk.Toplevel()
+    
+    wl_label = tk.Label(askwindow, text='Height (m):')
+    wl_text = tk.Entry(askwindow)
+    wl_label.pack()
+    wl_text.pack()
+
+    ha_label = tk.Label(askwindow, text='Top rotation angle (deg):')
+    ha_text = tk.Entry(askwindow)
+    ha_text.insert(tk.END, '0')
+    ha_label.pack()
+    ha_text.pack()
+
+    done_var = tk.IntVar(askwindow)
+    done_check = tk.Checkbutton(askwindow, variable=done_var, onvalue=1, offvalue=0, text='Done')
+    done_check.pack()
+
+    while done_var.get() != 1:
+        askwindow.update()
+    try:
+        height = float(wl_text.get())
+        helicalization = float(ha_text.get())
+    except:
+        showerror('Error', 'Height or top rotation angle value is invalid.')
+        raise Exception("Height or rotation angle value is invalid.")
+    askwindow.destroy()
+
+    filename = filedialog.asksaveasfilename(initialdir = "/",
+                                      title = "Save 3D model",
+                                      filetypes = (('STL 3D model', '.stl'), ))
+    if type(filename) != tuple and filename != '':
+        triangles = []
+        if helicalization == 0:
+            for i in profiles:
+                meshmaker.plot_points(*i)
+                triangles += meshmaker.fill(i[0], i[1], height)
+                print(len(triangles))
+                triangles += meshmaker.fill(i[0], i[1], 0)
+                triangles += meshmaker.extrude(i[0], i[1], 0, height)
+        else:
+            for i in profiles:
+                triangles = meshmaker.fill(*meshmaker.rotate_profile_around_origin(i[0], i[1], helicalization), height)
+                triangles = meshmaker.fill(i[0], i[1], 0)
+                triangles = meshmaker.helix_extrude(i[0], i[1], helicalization, height, 0)
+        meshmaker.export_mesh(filename, meshmaker.convert_to_mesh(triangles))

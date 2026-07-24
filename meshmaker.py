@@ -26,17 +26,17 @@ def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, reverse = False):
 
     r = d / 2
     distance_points = math.sqrt(abs( (x1 - x) - (x2 - x)) ** 2 + abs((y1 - y) - (y2 - y)) ** 2)
-    angle_points = math.acos((r ** 2 + r ** 2 - distance_points ** 2) / (2 * r * r)) / math.pi / 2
-    if big_arc:
-        angle_points = 1 - angle_points
+    angle_points = math.acos(round((r ** 2 + r ** 2 - distance_points ** 2) / (2 * r * r), 14)) / math.pi / 2
 
     distance_start = math.sqrt(abs(-r - (x1 - x)) ** 2 + abs(y1 - y) ** 2)
     angle_start = math.acos((r ** 2 + r ** 2 - distance_start ** 2) / (2 * r * r)) / math.pi / 2
     scenario = False
-    if (x1, x2) == (y1, y2):
+    if x1 == x2 and y1 == y2:
         angle_start = 0
         angle_points = 1
         scenario = True
+    if big_arc and not scenario:
+            angle_points = 1 - angle_points
     for i in np.arange(angle_start, angle_start+angle_points, res_general):
         xval = -(x + math.cos(i * math.pi * 2) * r)
         yval = -(y + math.sin(i * math.pi * 2) * r)
@@ -179,4 +179,5 @@ def export_mesh(name, msh):
 
 def plot_points(xp, yp):
     plt.plot(xp, yp)
+    plt.plot(xp, yp, 'ro')
     plt.show()
