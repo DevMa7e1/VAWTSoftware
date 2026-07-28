@@ -69,10 +69,7 @@ def turbine_data(index: int):
 def make_3d_model(index: int):
     askwindow = tk.Toplevel()
     
-    wl_label = tk.Label(askwindow, text='Wall thickness (m):')
-    wl_text = tk.Entry(askwindow)
-    wl_label.pack()
-    wl_text.pack()
+    v = lookup[turbines[index].kind]['pre3d'](askwindow)
 
     ha_label = tk.Label(askwindow, text='Top rotation angle (deg):')
     ha_text = tk.Entry(askwindow)
@@ -81,11 +78,11 @@ def make_3d_model(index: int):
     ha_text.pack()
 
     top_var = tk.IntVar(askwindow)
-    top_check = tk.Checkbutton(askwindow, variable=top_var, onvalue=1, offvalue=0, text='Close top')
+    top_check = tk.Checkbutton(askwindow, variable=top_var, onvalue=1, offvalue=0, text='Top support')
     top_check.pack()
 
     bottom_var = tk.IntVar(askwindow)
-    bottom_check = tk.Checkbutton(askwindow, variable=bottom_var, onvalue=1, offvalue=0, text='Close bottom')
+    bottom_check = tk.Checkbutton(askwindow, variable=bottom_var, onvalue=1, offvalue=0, text='Bottom support')
     bottom_check.pack()
 
     done_var = tk.IntVar(askwindow)
@@ -97,18 +94,17 @@ def make_3d_model(index: int):
     try:
         top = top_var.get() == 1
         bottom = bottom_var.get() == 1
-        thickness = float(wl_text.get())
         helicalization = float(ha_text.get())
     except:
-        showerror('Error', 'Wall thickness or top rotation angle value is invalid.')
-        raise Exception("Wall thickness or rotation angle value is invalid.")
-    askwindow.destroy()
+        showerror('Error', 'Top rotation angle value is invalid.')
+        raise Exception("Top rotation angle value is invalid.")
 
     filename = tkinter.filedialog.asksaveasfilename(initialdir = "/",
                                       title = "Save 3D model",
                                       filetypes = (('STL 3D model', '.stl'), ))
     if type(filename) != tuple and filename != '':
-        lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, thickness, filename)
+        lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v)
+        askwindow.destroy()
 def tspec_params(index: int):
     swindow = tk.Toplevel()
     swindow.wm_title(f'Turbine no. {index+1} parameters')

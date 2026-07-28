@@ -3,6 +3,7 @@ import tkinter.filedialog
 import formulas
 import meshmaker
 from tkinter.messagebox import showerror
+from copy import copy
 
 class Turbine:
     def __init__(self, h: float, d: float, kind: str) -> None:
@@ -13,6 +14,30 @@ class Turbine:
         self.specific = {}
     def power_output(self, v: float):
         return (formulas.power_output(self.h, self.d, v, self.Cp[0]), formulas.power_output(self.h, self.d, v, self.Cp[1]))
+
+class Airfoil:
+    def __init__(self, filename: str):
+        f = open(filename)
+        r = f.read().split('\n')[1:]
+        f.close()
+        xp, yp = [], []
+        for line in r:
+            p = line.removeprefix('  ').split(' ')
+            x, y = -100, -100
+            for i in p:
+                if i != '':
+                    if x == -100:
+                        x = float(i)
+                    else:
+                        y = float(i)
+            if x != -100 and y != -100:
+                xp.append(x)
+                yp.append(y)
+        xp.append(xp[0])
+        yp.append(yp[0])
+        self.points = (xp, yp)
+    def __call__(self):
+        return self.points
 
 def regular_savonius_display(turbine: Turbine, twindow: tk.Toplevel):
     tk.Label(twindow, text=f'Height: {turbine.h} m', justify='left').pack()
@@ -29,10 +54,22 @@ def regular_savonius_display(turbine: Turbine, twindow: tk.Toplevel):
     tk.Label(twindow, text=f'\nd - Vane diameter (m): {round(d, 4)}').pack()
     tk.Label(twindow, text=f'e - Vane spacing (m): {round(e, 4)}').pack()
 
-def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, thickness, filename):
+def regular_savonius_pre3d(askwindow: tk.Toplevel):
+    wl_label = tk.Label(askwindow, text='Wall thickness (m):')
+    wl_text = tk.Entry(askwindow)
+    wl_label.pack()
+    wl_text.pack()
+    return wl_text
+
+def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filename, var: tk.Entry):
     d = turbine.d / (2 - turbine.specific['beta'])
     e = 2 * d - turbine.d
     meshes = []
+    try:
+        thickness = float(var.get())
+    except:
+        showerror('Error', "Thickness value invalid.")
+        raise Exception("Thickness value invalid.")
     if helicalization == 0:
         x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
         x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
@@ -81,4 +118,146 @@ def regular_savonius_spec(swindow, turbine: Turbine):
     entries[-1][0].pack()
     return entries
 
-lookup = {'regular_savonius': {'name': 'Regular Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model, 'spec': regular_savonius_spec}}
+def darrieus_spec(swindow, turbine: Turbine):
+    entries = []
+    tk.Label(swindow, text="Blade pitch (deg):").pack()
+    entries.append((tk.Entry(swindow), 'pitch'))
+    entries[-1][0].insert(tk.END, str(turbine.specific['pitch']))
+    entries[-1][0].pack()
+    return entries
+
+def darrieus_display(turbine: Turbine, twindow: tk.Toplevel):
+    tk.Label(twindow, text=f'Height: {turbine.h} m', justify='left').pack()
+    tk.Label(twindow, text=f'Diameter: {turbine.d} m', justify='left').pack()
+    tk.Label(twindow, text=f'Power coefficient: {turbine.Cp[0]} - {turbine.Cp[1]}', justify='left').pack()
+    tk.Label(twindow, text=f'Estimated power output @ 12 m/s: {round(turbine.power_output(12)[0], 2)}W - {round(turbine.power_output(12)[1], 2)}W', justify='left').pack()
+
+    if 'pitch' not in turbine.specific.keys():
+        turbine.specific['pitch'] = 9
+
+def darrieus_pre3d(askwindow: tk.Toplevel):
+    ask_label = tk.Label(askwindow, text='You are going to be asked for\nthe airfoil Selig .dat file in the next step.')
+    ask_label.pack()
+    sc_label = tk.Label(askwindow, text='Chord length (m):')
+    sc_text = tk.Entry(askwindow)
+    sc_label.pack()
+    sc_text.pack()
+    b_label = tk.Label(askwindow, text='Number of blades:')
+    b_text = tk.Entry(askwindow)
+    b_label.pack()
+    b_text.pack()
+    return sc_text, b_text
+
+def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var: list[tk.Entry]):
+    filename2 = tkinter.filedialog.askopenfilename(initialdir = "/",
+                                          title = "Select airfoil date file",
+                                          filetypes = (('Selig data file', '.dat'), ))
+    if type(filename2) != tuple and filename2 != '':
+        xp, yp = Airfoil(filename2)()
+        scale = float(var[0].get())
+        no = int(var[1].get())
+        for i in range(len(xp)):
+            xp[i] -= .5
+            xp[i] *= scale
+            yp[i] *= scale
+        xp, yp = meshmaker.rotate_profile_around_origin(xp, yp, turbine.specific['pitch'])
+        smallest, biggest = scale+10, -scale-10
+        smol, big = (0,0), (0,0)
+        for i in range(len(xp)):
+            if xp[i] > biggest:
+                biggest = xp[i]
+                big = (xp[i], yp[i])
+            if xp[i] < smallest:
+                smallest = xp[i]
+                smol = (xp[i], yp[i])
+        r = turbine.d / 2
+        for i in range(len(yp)):
+            yp[i] += r
+        extra = []
+        for i in range(1, no):
+            extra.append(meshmaker.rotate_profile_around_origin(copy(xp), copy(yp), (360/no) * i))
+        triangles = []
+        if helicalization == 0:
+            triangles += meshmaker.fill(xp, yp, 0)
+            triangles += meshmaker.fill(xp, yp, turbine.h)
+            for i in extra:
+                xp2, yp2 = i
+                triangles += meshmaker.fill(xp2, yp2, 0)
+                triangles += meshmaker.fill(xp2, yp2, turbine.h)
+                triangles += meshmaker.extrude(xp2, yp2, 0, turbine.h)
+            triangles += meshmaker.extrude(xp, yp, 0, turbine.h)
+            if bottom:
+                sxp, syp = [], []
+                sxp += [big[0], smol[0], smol[0], big[0]]
+                syp += [0, 0, r+smol[1], r+big[1]]
+                triangles += meshmaker.fill(sxp, syp, 0)
+                triangles += meshmaker.extrude(sxp, syp, 0, turbine.h/100)
+                triangles += meshmaker.fill(sxp, syp, turbine.h/100)
+                for i in range(no):
+                    sxp, syp = [], []
+                    sxp += [big[0], smol[0], smol[0], big[0]]
+                    syp += [0, 0, r+smol[1], r+big[1]]
+                    sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, (360/no) * i)
+                    triangles += meshmaker.fill(sxp, syp, 0)
+                    triangles += meshmaker.extrude(sxp, syp, 0, turbine.h/100)
+                    triangles += meshmaker.fill(sxp, syp, turbine.h/100)
+            if top:
+                sxp, syp = [], []
+                sxp += [big[0], smol[0], smol[0], big[0]]
+                syp += [0, 0, r+smol[1], r+big[1]]
+                triangles += meshmaker.fill(sxp, syp, turbine.h)
+                triangles += meshmaker.extrude(sxp, syp, turbine.h, -turbine.h/100)
+                triangles += meshmaker.fill(sxp, syp, turbine.h - turbine.h/100)
+                for i in range(no):
+                    sxp, syp = [], []
+                    sxp += [big[0], smol[0], smol[0], big[0]]
+                    syp += [0, 0, r+smol[1], r+big[1]]
+                    sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, (360/no) * i)
+                    triangles += meshmaker.fill(sxp, syp, turbine.h)
+                    triangles += meshmaker.extrude(sxp, syp, turbine.h, -turbine.h/100)
+                    triangles += meshmaker.fill(sxp, syp, turbine.h - turbine.h/100)
+        else:
+            triangles += meshmaker.fill(xp, yp, 0)
+            triangles += meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h)
+            for i in extra:
+                xp2, yp2 = i
+                triangles += meshmaker.fill(xp2, yp2, 0)
+                triangles += meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp2, yp2, helicalization), turbine.h)
+                triangles += meshmaker.helix_extrude(xp2, yp2, helicalization, turbine.h, resolution=0.01)
+            triangles += meshmaker.helix_extrude(xp, yp, helicalization, turbine.h, resolution=0.01)
+            if bottom:
+                sxp, syp = [], []
+                sxp += [big[0], smol[0], smol[0], big[0]]
+                syp += [0, 0, r+smol[1], r+big[1]]
+                triangles += meshmaker.fill(sxp, syp, 0)
+                triangles += meshmaker.extrude(sxp, syp, 0, turbine.h/100)
+                triangles += meshmaker.fill(sxp, syp, turbine.h/100)
+                for i in range(no):
+                    sxp, syp = [], []
+                    sxp += [big[0], smol[0], smol[0], big[0]]
+                    syp += [0, 0, r+smol[1], r+big[1]]
+                    sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, (360/no) * i)
+                    triangles += meshmaker.fill(sxp, syp, 0)
+                    triangles += meshmaker.extrude(sxp, syp, 0, turbine.h/100)
+                    triangles += meshmaker.fill(sxp, syp, turbine.h/100)
+            if top:
+                sxp, syp = [], []
+                sxp += [big[0], smol[0], smol[0], big[0]]
+                syp += [0, 0, r+smol[1], r+big[1]]
+                sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, helicalization)
+                triangles += meshmaker.fill(sxp, syp, turbine.h)
+                triangles += meshmaker.extrude(sxp, syp, turbine.h, -turbine.h/100)
+                triangles += meshmaker.fill(sxp, syp, turbine.h - turbine.h/100)
+                for i in range(no):
+                    sxp, syp = [], []
+                    sxp += [big[0], smol[0], smol[0], big[0]]
+                    syp += [0, 0, r+smol[1], r+big[1]]
+                    sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, (360/no) * i)
+                    sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, helicalization)
+                    triangles += meshmaker.fill(sxp, syp, turbine.h)
+                    triangles += meshmaker.extrude(sxp, syp, turbine.h, -turbine.h/100)
+                    triangles += meshmaker.fill(sxp, syp, turbine.h - turbine.h/100)
+        meshmaker.export_mesh(filename, meshmaker.convert_to_mesh(triangles))
+
+lookup = {'regular_savonius': {'name': 'Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model, 'spec': regular_savonius_spec, 'pre3d': regular_savonius_pre3d},
+         'darrieus': {'name': 'Darrieus', 'Cp': (0.3, 0.4), 'func': darrieus_display, 'func_3d': darrieus_model, 'spec': darrieus_spec, 'pre3d': darrieus_pre3d}}

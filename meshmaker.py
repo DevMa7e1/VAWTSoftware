@@ -8,6 +8,7 @@ from vtkmodules.vtkCommonDataModel import vtkPolyData, vtkCellArray
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData, vtkPolyLine
 import trimesh
 from tkinter.messagebox import showinfo
+from tkinter import Toplevel, Label
 
 res_general = 0.001
 
@@ -75,13 +76,13 @@ def point_to_point(xp1, yp1, xp2, yp2, z, height):
                         [x21, y21, z21]])
     return triangles
 
-def helix_extrude(xp, yp, angle, height, zstart = 0):
+def helix_extrude(xp, yp, angle, height, zstart = 0, resolution = res_general):
     triangles = []
-    for i in np.arange(0, 1, res_general):
+    for i in np.arange(0, 1, resolution):
         z_bottom = zstart + height * i
-        z_top = zstart + height * (i + res_general)
+        z_top = zstart + height * (i + resolution)
         angle_start = i * angle
-        angle_end = (i + res_general) * angle
+        angle_end = (i + resolution) * angle
         xp1, yp1 = rotate_profile_around_origin(xp, yp, angle_start)
         xp2, yp2 = rotate_profile_around_origin(xp, yp, angle_end)
         triangles += point_to_point(xp1, yp1, xp2, yp2, z_bottom, z_top - z_bottom)
@@ -168,6 +169,9 @@ def stitch(xp1, yp1, xp2, yp2):
     return xp, yp
 
 def export_mesh(name, msh):
+    t = Toplevel()
+    Label(t, text='Please wait for the mesh to generate...').pack()
+    t.update()
     vertices = msh.vectors.reshape(-1, 3)
     faces = np.arange(len(vertices)).reshape(-1, 3)
 
@@ -175,6 +179,7 @@ def export_mesh(name, msh):
     trimsh.fix_normals()
     trimsh.fill_holes()
     trimsh.export(name, 'stl')
+    t.destroy()
     showinfo("Success", "Mesh exported.")
 
 def plot_points(xp, yp):
