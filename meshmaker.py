@@ -38,7 +38,8 @@ def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, reverse = False):
         scenario = True
     if big_arc and not scenario:
             angle_points = 1 - angle_points
-    for i in np.arange(angle_start, angle_start+angle_points, res_general):
+    res = angle_points / (d * math.pi / res_general)
+    for i in np.arange(angle_start, angle_start+angle_points, res):
         xval = -(x + math.cos(i * math.pi * 2) * r)
         yval = -(y + math.sin(i * math.pi * 2) * r)
         xp.append(xval)
@@ -97,6 +98,12 @@ def rotate_profile_around_origin(xp, yp, angle):
         xpn.append(x)
         ypn.append(y)
     return xpn, ypn
+
+def rotate_point(x, y, angle):
+    angle = angle / 180 * math.pi
+    nx = x * math.cos(angle) - y * math.sin(angle)
+    ny = y * math.cos(angle) + x * math.sin(angle)
+    return nx, ny
 
 def extrude(xp, yp, z, height):
     triangles = []
@@ -186,3 +193,11 @@ def plot_points(xp, yp):
     plt.plot(xp, yp)
     plt.plot(xp, yp, 'ro')
     plt.show()
+
+def lower_resolution():
+    global res_general
+    res_general = 0.01
+
+def raise_resolution():
+    global res_general
+    res_general = 0.001

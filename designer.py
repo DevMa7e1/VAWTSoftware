@@ -100,14 +100,14 @@ def evaluate(position: str):
         for element in elements:
             if type(elements) == Point and element.is_it(clean):
                 x, y = element()
-    return y, x
+    return x, y
 
 def draw_with_meshmaker(element):
     px, py = [], []
     if type(element) == Line:
-        px, py = meshmaker.make_line(element()[0][0], element()[0][1], element()[1][0], element()[1][1])
+        px, py = meshmaker.make_line(element()[0][1], element()[0][0], element()[1][1], element()[1][0])
     elif type(element) == Arc:
-        px, py = meshmaker.make_arc(element()[0][0], element()[0][1], element()[3], element()[1][0], element()[1][1], element()[2][0], element()[2][1], element()[4])
+        px, py = meshmaker.make_arc(-element()[0][1], -element()[0][0], element()[3], -element()[1][1], -element()[1][0], -element()[2][1], -element()[2][0], element()[4])
     return px, py
 
 def run_cmd():
@@ -143,6 +143,14 @@ def run_cmd():
         case 'rotate':
             if len(parts) == 2:
                 elements.append(Rotate(float(parts[1])))
+                redraw_all()
+        case 'rotate-point':
+            if len(parts) == 3:
+                for i in elements:
+                    if type(i) == Point:
+                        if i.is_it(parts[1]):
+                            nx, ny = meshmaker.rotate_point(*i(), float(parts[2]))
+                            i.p = f'({str(nx)},{str(ny)})'
                 redraw_all()
         case 'undo':
             if len(elements) > 0:
@@ -241,13 +249,25 @@ def turn_into_profiles():
     profiles = []
     pxp, pyp = [], []
 
+    def distance(x1, y1, x2, y2):
+        x = abs(x1-x2)
+        y = abs(y1-y2)
+        return math.sqrt(x**2 + y**2)
+    
     code = 'from copy import copy\nprofiles = [[[],[]]]\n'
-
+    meshmaker.lower_resolution()
+    first = True
     for i in elements:
         if type(i) == Line:
             x1, y1 = i()[0]
             x2, y2 = i()[1]
-            xp, yp = meshmaker.make_line(x1, y1, x2, y2)
+            xp, yp = meshmaker.make_line(y1, x1, y2, x2)
+            if first:
+                first = False
+            else:
+                if distance(xp[0], yp[0], pxp[-1], pyp[-1]) > distance(xp[-1], yp[-1], pxp[-1], pyp[-1]):
+                    xp.reverse()
+                    yp.reverse()
             pxp += xp
             pyp += yp
             code += f'''xp, yp = meshmaker.make_line({x1}, {y1}, {x2}, {y2})
@@ -259,7 +279,13 @@ profiles[-1][1] += yp\n'''
             x2, y2 = i()[2]
             d = i()[3]
             ba = i()[4]
-            xp, yp = meshmaker.make_arc(x, y, d, x1, y1, x2, y2, ba)
+            xp, yp = meshmaker.make_arc(-y, -x, d, -y1, -x1, -y2, -x2, ba)
+            if first:
+                first = False
+            else:
+                if distance(xp[0], yp[0], pxp[-1], pyp[-1]) > distance(xp[-1], yp[-1], pxp[-1], pyp[-1]):
+                    xp.reverse()
+                    yp.reverse()
             pxp += xp
             pyp += yp
             code += f'''xp, yp = meshmaker.make_arc({x}, {y}, {d}, {x1}, {y1}, {x2}, {y2}, {ba})
@@ -321,6 +347,7 @@ profiles[-1] = [copy(xp), copy(yp)]\n'''
     frame.pack()
     button1 = tk.Button(frame, text="Make 3D", command=partial(make_3d, profiles))
     button1.grid(column=0, row=0)
+    meshmaker.raise_resolution()
     #button2 = tk.Button(frame, text="Copy code to clipboard", command=partial(designer.clipboard_append, code))
     #button2.grid(column=1, row=0)
 
@@ -361,7 +388,6 @@ def make_3d(profiles):
             for i in profiles:
                 meshmaker.plot_points(*i)
                 triangles += meshmaker.fill(i[0], i[1], height)
-                print(len(triangles))
                 triangles += meshmaker.fill(i[0], i[1], 0)
                 triangles += meshmaker.extrude(i[0], i[1], 0, height)
         else:

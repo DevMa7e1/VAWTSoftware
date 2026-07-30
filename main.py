@@ -103,7 +103,9 @@ def make_3d_model(index: int):
                                       title = "Save 3D model",
                                       filetypes = (('STL 3D model', '.stl'), ))
     if type(filename) != tuple and filename != '':
+        meshmaker.lower_resolution()
         lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v)
+        meshmaker.raise_resolution()
         askwindow.destroy()
 def tspec_params(index: int):
     swindow = tk.Toplevel()

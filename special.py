@@ -163,6 +163,8 @@ def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var:
         xp, yp = meshmaker.rotate_profile_around_origin(xp, yp, turbine.specific['pitch'])
         smallest, biggest = scale+10, -scale-10
         smol, big = (0,0), (0,0)
+        biggestY, smallestY = -scale-10, scale+10
+        bigy, smay = (0,0), (0,0)
         for i in range(len(xp)):
             if xp[i] > biggest:
                 biggest = xp[i]
@@ -170,6 +172,12 @@ def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var:
             if xp[i] < smallest:
                 smallest = xp[i]
                 smol = (xp[i], yp[i])
+            if yp[i] > biggestY:
+                biggestY = yp[i]
+                bigy = (xp[i], yp[i])
+            if yp[i] < smallestY:
+                smallestY = yp[i]
+                smay = (xp[i], yp[i])
         r = turbine.d / 2
         for i in range(len(yp)):
             yp[i] += r
@@ -223,40 +231,39 @@ def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var:
                 xp2, yp2 = i
                 triangles += meshmaker.fill(xp2, yp2, 0)
                 triangles += meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp2, yp2, helicalization), turbine.h)
-                triangles += meshmaker.helix_extrude(xp2, yp2, helicalization, turbine.h, resolution=0.01)
-            triangles += meshmaker.helix_extrude(xp, yp, helicalization, turbine.h, resolution=0.01)
+                triangles += meshmaker.helix_extrude(xp2, yp2, helicalization, turbine.h)
+            triangles += meshmaker.helix_extrude(xp, yp, helicalization, turbine.h)
             if bottom:
-                sxp, syp = [], []
-                sxp += [big[0], smol[0], smol[0], big[0]]
-                syp += [0, 0, r+smol[1], r+big[1]]
-                triangles += meshmaker.fill(sxp, syp, 0)
-                triangles += meshmaker.extrude(sxp, syp, 0, turbine.h/100)
-                triangles += meshmaker.fill(sxp, syp, turbine.h/100)
+                xp, yp = [], []
+                rt = meshmaker.rotate_point
                 for i in range(no):
-                    sxp, syp = [], []
-                    sxp += [big[0], smol[0], smol[0], big[0]]
-                    syp += [0, 0, r+smol[1], r+big[1]]
-                    sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, (360/no) * i)
-                    triangles += meshmaker.fill(sxp, syp, 0)
-                    triangles += meshmaker.extrude(sxp, syp, 0, turbine.h/100)
-                    triangles += meshmaker.fill(sxp, syp, turbine.h/100)
+                    xpt, ypt = meshmaker.make_line(*rt(big[0], r+bigy[1], i * 360 / no), *rt(smol[0], r+bigy[1], i * 360/no))
+                    xp += xpt
+                    yp += ypt
+                    meshmaker.plot_points(xp, yp)
+                    xpt, ypt = meshmaker.make_line(*rt(smol[0], r+bigy[1], i*360/no), *rt(big[0], r+bigy[1], (i+1)*360/no))
+                    xp += xpt
+                    yp += ypt
+                    meshmaker.plot_points(xp, yp)
+                triangles += meshmaker.fill(xp, yp, -turbine.h/100)
+                triangles += meshmaker.extrude(xp, yp, -turbine.h/100, turbine.h/100)
+                triangles += meshmaker.fill(xp, yp, 0)
             if top:
-                sxp, syp = [], []
-                sxp += [big[0], smol[0], smol[0], big[0]]
-                syp += [0, 0, r+smol[1], r+big[1]]
-                sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, helicalization)
-                triangles += meshmaker.fill(sxp, syp, turbine.h)
-                triangles += meshmaker.extrude(sxp, syp, turbine.h, -turbine.h/100)
-                triangles += meshmaker.fill(sxp, syp, turbine.h - turbine.h/100)
+                xp, yp = [], []
+                rt = meshmaker.rotate_point
                 for i in range(no):
-                    sxp, syp = [], []
-                    sxp += [big[0], smol[0], smol[0], big[0]]
-                    syp += [0, 0, r+smol[1], r+big[1]]
-                    sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, (360/no) * i)
-                    sxp, syp = meshmaker.rotate_profile_around_origin(sxp, syp, helicalization)
-                    triangles += meshmaker.fill(sxp, syp, turbine.h)
-                    triangles += meshmaker.extrude(sxp, syp, turbine.h, -turbine.h/100)
-                    triangles += meshmaker.fill(sxp, syp, turbine.h - turbine.h/100)
+                    xpt, ypt = meshmaker.make_line(*rt(big[0], r+bigy[1], i * 360 / no), *rt(smol[0], r+bigy[1], i * 360/no))
+                    xp += xpt
+                    yp += ypt
+                    meshmaker.plot_points(xp, yp)
+                    xpt, ypt = meshmaker.make_line(*rt(smol[0], r+bigy[1], i*360/no), *rt(big[0], r+bigy[1], (i+1)*360/no))
+                    xp += xpt
+                    yp += ypt
+                    meshmaker.plot_points(xp, yp)
+                xp, yp = meshmaker.rotate_profile_around_origin(xp, yp, helicalization)
+                triangles += meshmaker.fill(xp, yp, turbine.h)
+                triangles += meshmaker.extrude(xp, yp, turbine.h, turbine.h/100)
+                triangles += meshmaker.fill(xp, yp, turbine.h/100*101)
         meshmaker.export_mesh(filename, meshmaker.convert_to_mesh(triangles))
 
 lookup = {'regular_savonius': {'name': 'Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model, 'spec': regular_savonius_spec, 'pre3d': regular_savonius_pre3d},
