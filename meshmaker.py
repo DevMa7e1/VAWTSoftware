@@ -1,5 +1,4 @@
 import numpy as np
-import matplotlib.pyplot as plt
 import math
 import stl
 from vtkmodules.vtkFiltersGeneral import vtkContourTriangulator
@@ -188,11 +187,6 @@ def export_mesh(name, msh):
     trimsh.export(name, 'stl')
     t.destroy()
     showinfo("Success", "Mesh exported.")
-
-def plot_points(xp, yp):
-    plt.plot(xp, yp)
-    plt.plot(xp, yp, 'ro')
-    plt.show()
 
 def lower_resolution():
     global res_general

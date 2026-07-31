@@ -6,10 +6,16 @@ import meshmaker
 from copy import copy
 from functools import partial
 from tkinter import filedialog
-from tkinter.messagebox import showerror
+from tkinter.messagebox import showerror as _showerror, showwarning as _showwarning
+
+def showerror(title, message):
+    _showerror(title, message, parent=designer)
+def showwarning(title, message):
+    _showwarning(title, message, parent=designer)
 
 class Point:
     def __init__(self, name, position):
+        validate(position)
         self.p = position
         self.name = name
         pass
@@ -20,6 +26,8 @@ class Point:
 
 class Line:
     def __init__(self, position1, position2):
+        validate(position1)
+        validate(position2)
         self.p1 = position1
         self.p2 = position2
     def __call__(self):
@@ -27,6 +35,9 @@ class Line:
 
 class Arc:
     def __init__(self, center, position1, position2, diameter, big_arc):
+        validate(center)
+        validate(position1)
+        validate(position2)
         self.c = center
         self.p1 = position1
         self.p2 = position2
@@ -89,6 +100,31 @@ def init_designer():
 
 elements = []
 
+def validate(position: str):
+    if position.startswith('(') and position.endswith(')'):
+        clean = position.replace('(', '').replace(')', '').split(',')
+        x = float(clean[0])
+        y = float(clean[1])
+        if x < -1 or x > 1:
+            showerror('Position error', 'The value for the X coordonate inputted is outside of the design area. (-1 <= X <= 1)')
+        elif y < -1 or y > 1:
+            showerror('Position error', 'The value for the Y coordonate inputted is outside of the design area. (-1 <= Y <= 1)')
+        else:
+            return True
+    if position.startswith('.'):
+        clean = position.replace('.', '')
+        found = False
+        for element in elements:
+            if type(elements) == Point and element.is_it(clean):
+                found = True
+                break
+        if not found:
+            showerror('Point error', f'There is no point called {clean} in the current design.')
+        else:
+            return True
+    showerror('Arguments error', 'Invalid or incorrectly formatted value entered.')
+    raise Exception('Invalid or incorrectly formatted value entered.')
+
 def evaluate(position: str):
     x, y = 0, 0
     if position.startswith('(') and position.endswith(')'):
@@ -111,52 +147,78 @@ def draw_with_meshmaker(element):
     return px, py
 
 def run_cmd():
-    global px, py
-    cmd = cmd_in.get()
-    parts = cmd.split(' ')
-    match parts[0]:
-        case 'point':
-            if len(parts) == 3:
-                elements.append(Point(parts[1], parts[2]))
-                draw_point(elements[-1])
-        case 'line':
-            if len(parts) == 3:
-                elements.append(Line(parts[1], parts[2]))
-                pxt, pyt = draw_with_meshmaker(elements[-1])
-                px += pxt
-                py += pyt
-                redraw_all()
-        case 'arc':
-            if len(parts) == 6:
-                elements.append(Arc(parts[1], parts[3], parts[4], parts[2], parts[5].lower() == 'yes'))
-                redraw_all()
-        case 'sep':
-            elements.append(Separator())
-        case 'copy-rotate':
-            if len(parts) == 2:
-                elements.append(CopyRotate(float(parts[1])))
-                redraw_all()
-        case 'cut-at-circle':
-            if len(parts) == 2:
-                elements.append(CutAtCircle(float(parts[1])))
-                redraw_all()
-        case 'rotate':
-            if len(parts) == 2:
-                elements.append(Rotate(float(parts[1])))
-                redraw_all()
-        case 'rotate-point':
-            if len(parts) == 3:
-                for i in elements:
-                    if type(i) == Point:
-                        if i.is_it(parts[1]):
-                            nx, ny = meshmaker.rotate_point(*i(), float(parts[2]))
-                            i.p = f'({str(nx)},{str(ny)})'
-                redraw_all()
-        case 'undo':
-            if len(elements) > 0:
+    try:
+        global px, py
+        cmd = cmd_in.get()
+        parts = cmd.split(' ')
+        match parts[0]:
+            case 'point':
+                if len(parts) == 3:
+                    elements.append(Point(parts[1], parts[2]))
+                    draw_point(elements[-1])
+                    cmd_in.delete(0, tk.END)
+                else:
+                    showwarning('Designer', 'Invalid syntax.')
+            case 'line':
+                if len(parts) == 3:
+                    elements.append(Line(parts[1], parts[2]))
+                    pxt, pyt = draw_with_meshmaker(elements[-1])
+                    px += pxt
+                    py += pyt
+                    redraw_all()
+                    cmd_in.delete(0, tk.END)
+                else:
+                    showwarning('Designer', 'Invalid syntax.')
+            case 'arc':
+                if len(parts) == 6:
+                    elements.append(Arc(parts[1], parts[3], parts[4], parts[2], parts[5].lower() == 'yes'))
+                    redraw_all()
+                    cmd_in.delete(0, tk.END)
+                else:
+                    showwarning('Designer', 'Invalid syntax.')
+            case 'sep':
+                elements.append(Separator())
+                cmd_in.delete(0, tk.END)
+            case 'copy-rotate':
+                if len(parts) == 2:
+                    elements.append(CopyRotate(float(parts[1])))
+                    redraw_all()
+                    cmd_in.delete(0, tk.END)
+                else:
+                    showwarning('Designer', 'Invalid syntax.')
+            case 'cut-at-circle':
+                if len(parts) == 2:
+                    elements.append(CutAtCircle(float(parts[1])))
+                    redraw_all()
+                    cmd_in.delete(0, tk.END)
+                else:
+                    showwarning('Designer', 'Invalid syntax.')
+            case 'rotate':
+                if len(parts) == 2:
+                    elements.append(Rotate(float(parts[1])))
+                    redraw_all()
+                    cmd_in.delete(0, tk.END)
+                else:
+                    showwarning('Designer', 'Invalid syntax.')
+            case 'rotate-point':
+                if len(parts) == 3:
+                    for i in elements:
+                        if type(i) == Point:
+                            if i.is_it(parts[1]):
+                                nx, ny = meshmaker.rotate_point(*i(), float(parts[2]))
+                                i.p = f'({str(nx)},{str(ny)})'
+                    redraw_all()
+                    cmd_in.delete(0, tk.END)
+                else:
+                    showwarning('Designer', 'Invalid syntax.')
+            case 'undo':
                 elements.pop()
                 redraw_all()
-    cmd_in.delete(0, tk.END)
+                cmd_in.delete(0, tk.END)
+            case _:
+                showwarning('Designer', 'Invalid command.')
+    except:
+        showwarning('Designer', 'Command failed to run.\n(are all arguments valid?).')
     update()
 
 def draw_point(point: Point):
@@ -386,7 +448,6 @@ def make_3d(profiles):
         triangles = []
         if helicalization == 0:
             for i in profiles:
-                meshmaker.plot_points(*i)
                 triangles += meshmaker.fill(i[0], i[1], height)
                 triangles += meshmaker.fill(i[0], i[1], 0)
                 triangles += meshmaker.extrude(i[0], i[1], 0, height)
