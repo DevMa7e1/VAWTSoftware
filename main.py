@@ -29,7 +29,7 @@ def newt_func(input_h: tk.Entry, input_d: tk.Entry, dvar: tk.StringVar, nwindow:
             row += 1
             column = 0
     except:
-        msg.showerror('Error', 'Make sure that all inputs that require numbers have valid values.')
+        msg.showerror('Error', 'Make sure that all inputs have valid values.\nDid you miss the dropdown? Did you format a number wrong?', parent=nwindow)
 
 row, column = 2, 0
 
@@ -63,7 +63,7 @@ def turbine_data(index: int):
     model_button = tk.Button(twindow, text='Generate 3D model', command=partial(make_3d_model, index))
     model_button.pack()
 
-    specific_button = tk.Button(twindow, text='Modify turbine specific parameters', command=partial(tspec_params, index))
+    specific_button = tk.Button(twindow, text='Modify turbine specific parameters', command=partial(tspec_params, index, twindow))
     specific_button.pack()
 
 def make_3d_model(index: int):
@@ -103,11 +103,9 @@ def make_3d_model(index: int):
                                       title = "Save 3D model",
                                       filetypes = (('STL 3D model', '.stl'), ))
     if type(filename) != tuple and filename != '':
-        meshmaker.lower_resolution()
         lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v)
-        meshmaker.raise_resolution()
         askwindow.destroy()
-def tspec_params(index: int):
+def tspec_params(index: int, twindow: tk.Toplevel):
     swindow = tk.Toplevel()
     swindow.wm_title(f'Turbine no. {index+1} parameters')
     entries = lookup[turbines[index].kind]['spec'](swindow, turbines[index])
@@ -116,14 +114,17 @@ def tspec_params(index: int):
     done_check = tk.Checkbutton(swindow, variable=done_var, onvalue=1, offvalue=0, text='Done')
     done_check.pack()
 
-    while done_var.get() != 1:
+    while done_var.get() != 1 and twindow.winfo_exists():
         swindow.update()
     try:
         for entry in entries:
             turbines[index].specific[entry[1]] = float(entry[0].get())
     except:
-        showerror('Error', 'Values entered are invalid.')
+        if twindow.winfo_exists():
+            showerror('Error', 'Values entered are invalid.', parent=swindow)
     swindow.destroy()
+    twindow.destroy()
+    turbine_data(index)
 
 button = tk.Button(root, text="Create new...", command=new_turbine)
 button.grid(row=0, column=0)

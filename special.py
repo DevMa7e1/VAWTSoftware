@@ -2,7 +2,7 @@ import tkinter as tk
 import tkinter.filedialog
 import formulas
 import meshmaker
-from tkinter.messagebox import showerror
+from tkinter.messagebox import showerror, askyesno
 from copy import copy
 
 class Turbine:
@@ -70,6 +70,13 @@ def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filena
     except:
         showerror('Error', "Thickness value invalid.")
         raise Exception("Thickness value invalid.")
+    meshmaker.lower_resolution()
+    reduce = False
+    if helicalization != 0 and turbine.h >= 10:
+        reduce = askyesno('Performance degradation', 'Creating a twisted turbine of the size requested takes a really long amount of time \
+with standard precision. Do you want to reduce the precision of the twist along the heigth of \
+the turbine? Clicking yes will substantially reduce the compute time but will also create precision errors that can affect the \
+performance of the turbine.')
     if helicalization == 0:
         x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
         x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
@@ -89,13 +96,17 @@ def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filena
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
         meshes.append(meshmaker.fill(xp, yp, 0))
         meshes.append(meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h))
+        if reduce: meshmaker.lower_resolution_extreme()
         meshes.append(meshmaker.helix_extrude(xp, yp, helicalization, turbine.h))
+        meshmaker.lower_resolution()
         x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
         x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
         meshes.append(meshmaker.fill(xp, yp, 0))
         meshes.append(meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h))
+        if reduce: meshmaker.lower_resolution_extreme()
         meshes.append(meshmaker.helix_extrude(xp, yp, helicalization, turbine.h))
+        meshmaker.lower_resolution()
     if top:
         meshes.append(meshmaker.extrude(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h, thickness))
         meshes.append(meshmaker.fill(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h))
@@ -109,6 +120,7 @@ def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filena
         a += i
     mesh = meshmaker.convert_to_mesh(a)
     meshmaker.export_mesh(filename, mesh)
+    meshmaker.raise_resolution()
 
 def regular_savonius_spec(swindow, turbine: Turbine):
     entries = []
@@ -161,6 +173,14 @@ def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var:
             no = int(var[1].get())
         except:
             showerror('Error', 'Chord length or number of blades invalid.')
+            raise Exception('Chord length or number of blades invalid.')
+        meshmaker.lower_resolution()
+        reduce = False
+        if helicalization != 0 and turbine.h >= 10:
+                reduce = askyesno('Performance degradation', 'Creating a twisted turbine of the size requested takes a really long amount of time \
+        with standard precision. Do you want to reduce the precision of the twist along the heigth of \
+        the turbine? Clicking yes will substantially reduce the compute time but will also create precision errors that can affect the \
+        performance of the turbine.')
         for i in range(len(xp)):
             xp[i] -= .5
             xp[i] *= scale
@@ -232,8 +252,12 @@ def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var:
                 xp2, yp2 = i
                 triangles += meshmaker.fill(xp2, yp2, 0)
                 triangles += meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp2, yp2, helicalization), turbine.h)
+                if reduce: meshmaker.lower_resolution_extreme()
                 triangles += meshmaker.helix_extrude(xp2, yp2, helicalization, turbine.h)
+                meshmaker.lower_resolution()
+            if reduce: meshmaker.lower_resolution_extreme()
             triangles += meshmaker.helix_extrude(xp, yp, helicalization, turbine.h)
+            meshmaker.lower_resolution()
             if bottom:
                 xp, yp = [], []
                 rt = meshmaker.rotate_point
@@ -262,6 +286,7 @@ def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var:
                 triangles += meshmaker.extrude(xp, yp, turbine.h, turbine.h/100)
                 triangles += meshmaker.fill(xp, yp, turbine.h/100*101)
         meshmaker.export_mesh(filename, meshmaker.convert_to_mesh(triangles))
+        meshmaker.raise_resolution()
 
 lookup = {'regular_savonius': {'name': 'Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model, 'spec': regular_savonius_spec, 'pre3d': regular_savonius_pre3d},
          'darrieus': {'name': 'Darrieus', 'Cp': (0.3, 0.4), 'func': darrieus_display, 'func_3d': darrieus_model, 'spec': darrieus_spec, 'pre3d': darrieus_pre3d}}

@@ -17,3 +17,23 @@ The turbine generator, by default, is only able to make standard variations of t
 
 ### 2. The Profile Designer
 The profile designer allows you to use the capabilities of VAWTSoftware to make many other kinds of VAWT designs. This tool lets you replicate the 2D profile of most, if not all vertical axis wind turbines and then apply the 3D operations made available by the custom MeshMaker engine. It functions like a command line interface, all operations being done by inputting text commands into the program. This allows the designer to be usable even with limited computational resources.
+
+# Designer reference
+| Command | Arguments | Description | Example |
+|--------------|----------------|----------------|-------------|
+| point | **name**, **position** | Creates a point. | point A (.2,.3)
+| line | **position1**, **position2** | Creates a line. | line (.4,.4) (.5,.6)
+| arc | **center position**, **diameter**, **position1**,<br> **position2**, **big arc/small arc (yes/no)** | Creates an arc. | arc (.1,0) .2 (0,0) (.1,.1) no |
+| sep | *no arguments* | Add a separator between the elements added before the command and the elements that will be added after the command. Without a separator, there would be a line linking the two parts. | sep |
+| copy-rotate | **angle** | Copy the elements until the last separator, add a separator, then paste the elements and rotate them by **angle** degrees from the perspective of the origin. | copy-rotate 90 |
+| cut-at-circle | **diameter** | Make a circular cut-out of the profile, leaving intact only the elements and parts of elements that fall inside of the circle with the center in the origin and a diameter of length **diameter**. | cut-at-circle 1 |
+| rotate | **angle** | Rotate all elements after the last separator by **angle** degrees from the perspective of the origin. | rotate 45 |
+| rotate-point | **name**, **angle** | Rotates point **name** by **angle** degrees. | rotate-point 30 |
+| undo | *no arguments* | Undoes the last command. (CTRL+Z but with more keys presses) | undo |
+
+## Designer - How are positions formatted and how do you use points?
+
+### 1. Using numerical coordonates
+The Designer accepts 2D numerical coordonates that are in the range of -1 <= X, Y <= 1 as the plane only stretches from (-1,-1) to (1,1). Because of the command system, you **CANNOT** put spaces between the numbers and the comma inside of the parentheses. As an example, if you have the coordonates -0.1 on the X axis and 0.3 on the Y axis, the correct way to input the coordonates as an argument is (-0.1,0.3).
+### 2. Referencing points
+The Designer can use a point as a position when passed as an argument. To pass a point as a position, you have to add a dot in front of its name. For example, if I have a point A at (0,0.5), I could use it to make a line like this: line .A (0,0) That command would make a line from (0,0.5) to (0,0).

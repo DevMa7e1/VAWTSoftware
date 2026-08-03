@@ -17,10 +17,10 @@ def sweep(start, finish, amount):
 def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, reverse = False):
     xp = []
     yp = []
-    if round(abs(x-x1)**2 + abs(y-y1)**2, 16) != round((d / 2)**2, 16):
+    if round(abs(x-x1)**2 + abs(y-y1)**2, 14) != round((d / 2)**2, 14):
         print(abs(x-x1)**2 + abs(y-y1)**2, (d / 2)**2)
         raise Exception("Point @ (x1, y1) is not on the circumference of the arc's circle.")
-    if round(abs(x-x2)**2 + abs(y-y2)**2, 16) != round((d / 2)**2, 16):
+    if round(abs(x-x2)**2 + abs(y-y2)**2, 14) != round((d / 2)**2, 14):
         print(abs(x-x2)**2 + abs(y-y2)**2, (d / 2)**2)
         raise Exception("Point @ (x2, y2) is not on the circumference of the arc's circle.")
 
@@ -76,8 +76,9 @@ def point_to_point(xp1, yp1, xp2, yp2, z, height):
                         [x21, y21, z21]])
     return triangles
 
-def helix_extrude(xp, yp, angle, height, zstart = 0, resolution = res_general):
+def helix_extrude(xp, yp, angle, height, zstart = 0):
     triangles = []
+    resolution = res_general
     for i in np.arange(0, 1, resolution):
         z_bottom = zstart + height * i
         z_top = zstart + height * (i + resolution)
@@ -195,3 +196,7 @@ def lower_resolution():
 def raise_resolution():
     global res_general
     res_general = 0.001
+
+def lower_resolution_extreme():
+    global res_general
+    res_general = 0.1
