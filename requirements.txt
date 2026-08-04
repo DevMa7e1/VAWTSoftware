@@ -1,0 +1,6 @@
+numpy
+numpy-stl
+vtk
+trimesh
+scipy
+networkx

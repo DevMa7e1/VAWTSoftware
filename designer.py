@@ -446,6 +446,7 @@ def make_3d(profiles):
                                       filetypes = (('STL 3D model', '.stl'), ))
     if type(filename) != tuple and filename != '':
         triangles = []
+        meshmaker.lower_resolution()
         if helicalization == 0:
             for i in profiles:
                 triangles += meshmaker.fill(i[0], i[1], height)
@@ -453,7 +454,8 @@ def make_3d(profiles):
                 triangles += meshmaker.extrude(i[0], i[1], 0, height)
         else:
             for i in profiles:
-                triangles = meshmaker.fill(*meshmaker.rotate_profile_around_origin(i[0], i[1], helicalization), height)
-                triangles = meshmaker.fill(i[0], i[1], 0)
-                triangles = meshmaker.helix_extrude(i[0], i[1], helicalization, height, 0)
+                triangles += meshmaker.fill(*meshmaker.rotate_profile_around_origin(i[0], i[1], helicalization), height)
+                triangles += meshmaker.fill(i[0], i[1], 0)
+                triangles += meshmaker.helix_extrude(i[0], i[1], helicalization, height, 0)
+        meshmaker.raise_resolution()
         meshmaker.export_mesh(filename, meshmaker.convert_to_mesh(triangles))

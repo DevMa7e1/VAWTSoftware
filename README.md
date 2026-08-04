@@ -37,3 +37,51 @@ The profile designer allows you to use the capabilities of VAWTSoftware to make 
 The Designer accepts 2D numerical coordonates that are in the range of -1 <= X, Y <= 1 as the plane only stretches from (-1,-1) to (1,1). Because of the command system, you **CANNOT** put spaces between the numbers and the comma inside of the parentheses. As an example, if you have the coordonates -0.1 on the X axis and 0.3 on the Y axis, the correct way to input the coordonates as an argument is (-0.1,0.3).
 ### 2. Referencing points
 The Designer can use a point as a position when passed as an argument. To pass a point as a position, you have to add a dot in front of its name. For example, if I have a point A at (0,0.5), I could use it to make a line like this: line .A (0,0) That command would make a line from (0,0.5) to (0,0).
+
+# How to make the executable
+## Linux
+1. Install all necessary tools
+    
+    Debian and Debian-based distros:
+    * `sudo apt install git python3-full`
+
+    Arch Linux and Arch-based distros:
+    * `sudo pacman -S git python`
+2. `git clone https://github.com/DevMa7e1/VAWTSoftware.git`
+3. `cd VAWTSoftware`
+4. `python3 -m venv venv`
+5. `source venv/bin/activate` (modify for your shell)
+6. `pip install -r requirements.txt`
+7. `pip install pyinstaller`
+8. `python3 -m PyInstaller -F -n VAWTSoftware main.py --hidden-import='PIL._tkinter_finder'`
+
+The resulting executable can be found in the **dist** folder.
+
+## Windows
+1. Install the latest version of Python
+2. [Download the source code of VAWTSoftware](https://github.com/DevMa7e1/VAWTSoftware/archive/refs/heads/main.zip)
+3. Unzip it and go into the created folder
+4. Open a new CMD window
+5. Copy the path of the previously opened folder and run the command `cd *your path here*`
+6. Run the command `python -m venv venv`
+7. Run the command `venv\Scripts\activate`
+8. Run the command `pip install -r requirements.txt`
+9. Run the command `pip install pyinstaller`
+10. Run the command `pyinstaller -F -n VAWTSoftware --noconsole main.py`
+
+The resulting executable can be found in the **dist** folder.
+
+## MacOS
+1. [Install Homebrew](https://brew.sh/)
+2. Open a terminal window
+3. Run the command `brew install git python3 python-tk`
+4. Run `git clone https://github.com/DevMa7e1/VAWTSoftware.git`
+5. Run `cd VAWTSoftware`
+6. Run `python3 -m venv venv`
+7. Run `source venv/bin/activate`
+8. Run `pip install -r requirements.txt`
+9. Run `pip install py2app`
+10. Run `py2applet --make-setup main.py`
+11. Run `python3 setup.py py2app`
+
+The resulting executable can be found in the **dist** folder.
