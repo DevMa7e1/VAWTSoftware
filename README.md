@@ -8,19 +8,33 @@ VAWTSoftware is a program that offers you a set of tools that ease the creation 
 I (the creator of this program) am not an expert in vertical axis wind turbines or 3D modeling. This software might contain mistakes in certain technical areas. I built this mostly so that I could learn more about making wind turbines and 3D models. With this in mind, I still believe that one could find this program useful for making certain types of vertical axis wind turbines.
 
 ## Downloads
-* [**Windows 10/11 (x86_64)**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_Windows-x86_64.zip)
-* [**Linux x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_Linux-x86_64.zip)
-* [**MacOS x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_MacOS-x86.app.zip)
+* [**Windows 10/11 (x86_64)**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_Windows.zip)
+* [**Linux x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_Linux.zip)
+* [**MacOS x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_MacOS.app.zip)
 
 ## How do you run the binaries?
 ### Linux
-After unzipping, you can run the ELF binary through the terminal or by just double-clicking it.
+After unzipping, you will need to open a terminal, go to the location of the binary, and run the command `chmod +x VAWTSoftware`. Afterwards, you can run the ELF binary through the terminal or by just double-clicking it.
+
+Please note, it might take a little while for the main window to appear.
 
 ### Windows
 After unzipping the archive which contains the Windows build, you're going to have to right click and open the properties of the executable file. In the properties window, click on the checkbox next to Unblock and hit Ok. Now, you can run the software by just double-clicking the exe.
 
+Please note, it might take a little while for the main window to appear.
+
 ### MacOS
 After unzipping the app file, you can run the software by right clicking on the app file, selecting Open, and clicking the Open button on the pop-up that appears. Afterwards, you should be able to open the app file by just double-clicking on it.
+
+If the above instructions didn't seem to work for you, try these steps:
+1. Open the System Settings.
+2. Go to the Privacy & Security section. 
+3. Scroll all the way down.
+4. You should be able to see the message `"VAWTSoftware_MacOS" was blocked to protect your Mac.` and a button saying Open Anyway. Click the Open Anyway button.
+5. Click the Open Anyway button on the pop-up that appears
+6. Another pop-up asking for your password will appear. Enter your password and continue.
+
+VAWTSoftware should now be running. Please note, it might take a little while for the main window to appear.
 
 ## What can you do with this software?
 This program comes with two main tools: the turbine generator and the profile designer. Both leverage the custom MeshMaker engine for making 3D models and 2D profiles.
@@ -97,8 +111,7 @@ The resulting executable can be found in the **dist** folder.
 6. Run `python3 -m venv venv`
 7. Run `source venv/bin/activate`
 8. Run `pip install -r requirements.txt`
-9. Run `pip install py2app`
-10. Run `py2applet --make-setup main.py`
-11. Run `python3 setup.py py2app`
+9. Run `pip install pyinstaller`
+10. Run `python3 -m PyInstaller -F -n VAWTSoftware main.py --noconsole`
 
 The resulting executable can be found in the **dist** folder.
