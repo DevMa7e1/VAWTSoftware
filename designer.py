@@ -68,6 +68,13 @@ class CutAtCircle:
     def __call__(self):
         return self.d
 
+class Move:
+    def __init__(self, distance):
+        validate(distance)
+        self.dis = distance
+    def __call__(self):
+        return evaluate(self.dis)
+
 raw = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
 image: ImageTk.PhotoImage = None #type: ignore
 the_label: tk.Label = None #type: ignore
@@ -115,7 +122,7 @@ def validate(position: str):
         clean = position.replace('.', '')
         found = False
         for element in elements:
-            if type(elements) == Point and element.is_it(clean):
+            if type(element) == Point and element.is_it(clean):
                 found = True
                 break
         if not found:
@@ -130,11 +137,11 @@ def evaluate(position: str):
     if position.startswith('(') and position.endswith(')'):
         clean = position.replace('(', '').replace(')', '').split(',')
         x = float(clean[0])
-        y = float(clean[1])
+        y = -float(clean[1])
     if position.startswith('.'):
         clean = position.replace('.', '')
         for element in elements:
-            if type(elements) == Point and element.is_it(clean):
+            if type(element) == Point and element.is_it(clean):
                 x, y = element()
     return x, y
 
@@ -215,16 +222,44 @@ def run_cmd():
                 elements.pop()
                 redraw_all()
                 cmd_in.delete(0, tk.END)
+            case 'move':
+                if len(parts) == 2:
+                    elements.append(Move(parts[1]))
+                    redraw_all()
+                    cmd_in.delete(0, tk.END)
+                else:
+                    showwarning('Designer', 'Invalid syntax.')
+            case 'move-point':
+                    if len(parts) == 3:
+                        validate(parts[2])
+                        for i in elements:
+                            if type(i) == Point:
+                                if i.is_it(parts[1]):
+                                    x, y = evaluate(parts[2])
+                                    y = -y
+                                    nx, ny = i()[0] + x, i()[0] + y
+                                    if nx < -1 or nx > 1:
+                                        showerror('Plane error', 'Cannot move point past plane limits.')
+                                        raise Exception('Cannot move point past plane limits.')
+                                    if ny < -1 or ny > 1:
+                                        showerror('Plane error', 'Cannot move point past plane limits.')
+                                        raise Exception('Cannot move point past plane limits.')
+                                    i.p = f'({str(nx)},{str(ny)})'
+                        redraw_all()
+                        cmd_in.delete(0, tk.END)
+                    else:
+                        showwarning('Designer', 'Invalid syntax.')
             case _:
                 showwarning('Designer', 'Invalid command.')
-    except:
-        showwarning('Designer', 'Command failed to run.\n(are all arguments valid?).')
+    except Exception as e:
+        showwarning('Designer', 'Command failed to run. (are all arguments valid?)')
+        print(e)
     update()
 
 def draw_point(point: Point):
     global raw
-    for x in range(0, 5):
-        for y in range(0, 5):
+    for x in range(-3, 4):
+        for y in range(-3, 4):
             xc, yc = convert_pos_to_screen(point()[0], point()[1])
 
             if xc + x > 499:
@@ -236,6 +271,11 @@ def draw_point(point: Point):
                 yc = 499
             else:
                 yc += y
+
+            if xc + x < 0:
+                xc = 0
+            if yc + y < 0:
+                yc = 0
 
             raw[yc][xc] = [0] * 3
 
@@ -254,6 +294,8 @@ def redraw_all():
 def redraw_all_with_meshmaker():
     global px, py
     profiles = [[[], []]]
+    error = False
+    erroree = None
     for i in elements:
         if type(i) == Line or type(i) == Arc:
             px, py = draw_with_meshmaker(i)
@@ -274,6 +316,28 @@ def redraw_all_with_meshmaker():
                     if math.sqrt(px[l] ** 2 + py[l] ** 2) * 2 > i():
                         profiles[j][0].pop(l)
                         profiles[j][1].pop(l)
+        elif type(i) == Move:
+            xp, yp = profiles[-1]
+            y, x = i()
+            for j in range(len(xp)):
+                xp[j] += x
+                if xp[j] > 1 or xp[j] < -1:
+                    showerror('Plane error', 'Cannot move elements past plane limits.')
+                    error = True
+                    break
+                yp[j] += y
+                if yp[j] > 1 or yp[j] < -1:
+                    showerror('Plane error', 'Cannot move elements past plane limits.')
+                    error = True
+                    break
+            if error:
+                erroree = i
+                break
+            else:
+                profiles[-1] = [xp, yp]
+    if error:
+        elements.remove(erroree)
+        redraw_all_with_meshmaker()
     px.clear()
     py.clear()
     for i in profiles:
@@ -388,6 +452,16 @@ profiles[-1][1] += yp\n'''
             pxp, pyp = meshmaker.rotate_profile_around_origin(pxp, pyp, i())
             code += f'''xp, yp = meshmaker.rotate_profile_around_origin(*profiles[-1])
 profiles[-1] = [copy(xp), copy(yp)]\n'''
+        elif type(i) == Move:
+            y, x = i()
+            for i in range(len(pxp)):
+                pxp[i] += x
+                pyp[i] += y
+            code += f"""xp, yp = profiles[-1]
+for i in range(len(xp)):
+    xp[i] += {x}
+    yp[i] += {y}
+profiles[-1] = [xp, yp]"""
 
     profiles.append((pxp, pyp))
 
@@ -431,7 +505,7 @@ def make_3d(profiles):
     done_check = tk.Checkbutton(askwindow, variable=done_var, onvalue=1, offvalue=0, text='Done')
     done_check.pack()
 
-    while done_var.get() != 1:
+    while done_var.get() != 1 and askwindow.winfo_exists():
         askwindow.update()
     try:
         height = float(wl_text.get())

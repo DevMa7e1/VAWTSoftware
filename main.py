@@ -89,7 +89,7 @@ def make_3d_model(index: int):
     done_check = tk.Checkbutton(askwindow, variable=done_var, onvalue=1, offvalue=0, text='Done')
     done_check.pack()
 
-    while done_var.get() != 1:
+    while done_var.get() != 1 and askwindow.winfo_exists():
         askwindow.update()
     try:
         top = top_var.get() == 1
@@ -104,6 +104,8 @@ def make_3d_model(index: int):
                                       filetypes = (('STL 3D model', '.stl'), ))
     if type(filename) != tuple and filename != '':
         lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v)
+        askwindow.destroy()
+    else:
         askwindow.destroy()
 def tspec_params(index: int, twindow: tk.Toplevel):
     swindow = tk.Toplevel()

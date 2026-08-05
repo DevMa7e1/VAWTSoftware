@@ -7,13 +7,28 @@ VAWTSoftware is a program that offers you a set of tools that ease the creation 
 ### >> Disclaimer <<
 I (the creator of this program) am not an expert in vertical axis wind turbines or 3D modeling. This software might contain mistakes in certain technical areas. I built this mostly so that I could learn more about making wind turbines and 3D models. With this in mind, I still believe that one could find this program useful for making certain types of vertical axis wind turbines.
 
+## Downloads
+* [**Windows 10/11 (x86_64)**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_Windows-x86_64.zip)
+* [**Linux x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_Linux-x86_64.zip)
+* [**MacOS x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_MacOS-x86.app.zip)
+
+## How do you run the binaries?
+### Linux
+After unzipping, you can run the ELF binary through the terminal or by just double-clicking it.
+
+### Windows
+After unzipping the archive which contains the Windows build, you're going to have to right click and open the properties of the executable file. In the properties window, click on the checkbox next to Unblock and hit Ok. Now, you can run the software by just double-clicking the exe.
+
+### MacOS
+After unzipping the app file, you can run the software by right clicking on the app file, selecting Open, and clicking the Open button on the pop-up that appears. Afterwards, you should be able to open the app file by just double-clicking on it.
+
 ## What can you do with this software?
 This program comes with two main tools: the turbine generator and the profile designer. Both leverage the custom MeshMaker engine for making 3D models and 2D profiles.
 
 ### 1. The Turbine Generator
 This is the main function of the software. After creating a new turbine and specifying its parameters, you are able to view several automatically calculated values specific to your turbine, modify the technical parameters of the turbine, and generate the 3D model of the turbine.
 
-The turbine generator, by default, is only able to make standard variations of the two most common VAWT designs: the Savonius and Darrieus rotor. Though, thanks to the modularity of this software, new types could easily be added to the turbine generator in the future.
+By default, the turbine generator is only able to make standard variations of the two most common VAWT designs: the Savonius and Darrieus rotor. Though, thanks to the modularity of this software, new types could easily be added to the turbine generator in the future.
 
 ### 2. The Profile Designer
 The profile designer allows you to use the capabilities of VAWTSoftware to make many other kinds of VAWT designs. This tool lets you replicate the 2D profile of most, if not all vertical axis wind turbines and then apply the 3D operations made available by the custom MeshMaker engine. It functions like a command line interface, all operations being done by inputting text commands into the program. This allows the designer to be usable even with limited computational resources.
@@ -36,7 +51,9 @@ The profile designer allows you to use the capabilities of VAWTSoftware to make 
 ### 1. Using numerical coordonates
 The Designer accepts 2D numerical coordonates that are in the range of -1 <= X, Y <= 1 as the plane only stretches from (-1,-1) to (1,1). Because of the command system, you **CANNOT** put spaces between the numbers and the comma inside of the parentheses. As an example, if you have the coordonates -0.1 on the X axis and 0.3 on the Y axis, the correct way to input the coordonates as an argument is (-0.1,0.3).
 ### 2. Referencing points
-The Designer can use a point as a position when passed as an argument. To pass a point as a position, you have to add a dot in front of its name. For example, if I have a point A at (0,0.5), I could use it to make a line like this: line .A (0,0) That command would make a line from (0,0.5) to (0,0).
+The Designer can use a point as a position when passed as an argument. To pass a point as a position, you have to add a dot in front of its name. For example, if I have a point A at (0,0.5), I could use it to make a line like this: `line .A (0,0)` 
+
+That command would make a line from (0,0.5) to (0,0).
 
 # How to make the executable
 ## Linux
