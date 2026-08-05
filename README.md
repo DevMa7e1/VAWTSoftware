@@ -58,6 +58,8 @@ The profile designer allows you to use the capabilities of VAWTSoftware to make 
 | cut-at-circle | **diameter** | Make a circular cut-out of the profile, leaving intact only the elements and parts of elements that fall inside of the circle with the center in the origin and a diameter of length **diameter**. | cut-at-circle 1 |
 | rotate | **angle** | Rotate all elements after the last separator by **angle** degrees from the perspective of the origin. | rotate 45 |
 | rotate-point | **name**, **angle** | Rotates point **name** by **angle** degrees. | rotate-point 30 |
+| move | **distance** | Moves all elements since last separator by **distance**. Note, the distance has to be formatted as a position. | move (.1,.2) |
+| move-point | **name**, **distance** | Moves point **name** by **distance**. Note, the distance has to be formatted as a position. | move-point A (-.1,.2) |
 | undo | *no arguments* | Undoes the last command. (CTRL+Z but with more keys presses) | undo |
 
 ## Designer - How are positions formatted and how do you use points?
