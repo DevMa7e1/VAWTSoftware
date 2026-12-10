@@ -3,10 +3,33 @@ import tkinter.messagebox as msg
 from functools import partial
 from special import *
 import designer
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QMainWindow, QPushButton, QWidget, QGridLayout, QApplication,\
+QVBoxLayout, QLabel, QLineEdit, QComboBox, QMessageBox, QCheckBox
+import sys
 
-root = tk.Tk()
+app = QApplication(sys.argv)
 
-root.wm_title('VAWTSoftware')
+class MainWindow(QMainWindow):
+    def __init__(self, /, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle('VAWTSoftware')
+
+        maincontainer = QWidget()
+        mainbox = QGridLayout()
+        self.mainbox = mainbox
+        self.setCentralWidget(maincontainer)
+        maincontainer.setLayout(mainbox)
+
+        button = QPushButton()
+        button.setText('Create new...')
+        button.pressed.connect(new_turbine)
+        mainbox.addWidget(button, 0, 0)
+
+        button2 = QPushButton()
+        button2.setText('Designer')
+        button2.pressed.connect(designer.init_designer)
+        mainbox.addWidget(button2, 0, 1)
 
 extoin_lookup = {}
 for i in lookup.keys():
@@ -14,57 +37,76 @@ for i in lookup.keys():
 
 turbines = []
 
-def newt_func(input_h: tk.Entry, input_d: tk.Entry, dvar: tk.StringVar, nwindow: tk.Toplevel):
+def newt_func(input_h: QLineEdit, input_d: QLineEdit, dropdown: QComboBox, nwindow: QWidget):
     global row, column
     try:
-        h = float(input_h.get())
-        d = float(input_d.get())
-        kind = extoin_lookup[dvar.get()]
+        h = float(input_h.text())
+        d = float(input_d.text())
+        kind = extoin_lookup[dropdown.currentText()]
         turbines.append(Turbine(h, d, kind))
-        nwindow.destroy()
-        new_button = tk.Button(root, text= f'{dvar.get()} - {len(turbines)}', command=partial(turbine_data, len(turbines)-1))
-        new_button.grid(row=row, column=column)
+        nwindow.close()
+        new_button = QPushButton(window)
+        new_button.setText(f'{dropdown.currentText()} - {len(turbines)}')
+        new_button.pressed.connect(partial(turbine_data, len(turbines)-1))
+        window.mainbox.addWidget(new_button, row, column)
         column += 1
         if column >= 3:
             row += 1
             column = 0
     except:
-        msg.showerror('Error', 'Make sure that all inputs have valid values.\nDid you miss the dropdown? Did you format a number wrong?', parent=nwindow)
+        QMessageBox.critical(nwindow, 'Error', 'Make sure that all inputs have valid values.\nDid you format a number wrong?')
 
 row, column = 2, 0
 
 def new_turbine():
-    nwindow = tk.Toplevel()
-    nwindow.wm_title('Create a new turbine')
+    nwindow = QWidget()
+    nbox = QVBoxLayout()
+    nwindow.setLayout(nbox)
+    nwindow.setWindowTitle('Create a new turbine')
 
-    label1 = tk.Label(nwindow, text='Height (m)')
-    label1.pack()
-    h_input = tk.Entry(nwindow)
-    h_input.pack()
+    label1 = QLabel(nwindow)
+    label1.setText('Height (m)')
+    nbox.addWidget(label1)
+    h_input = QLineEdit(nwindow)
+    nbox.addWidget(h_input)
 
-    label2 = tk.Label(nwindow, text='Diameter (m)')
-    label2.pack()
-    d_input = tk.Entry(nwindow)
-    d_input.pack()
+    label2 = QLabel(nwindow)
+    label2.setText('Diameter (m)')
+    nbox.addWidget(label2)
 
-    dvar = tk.StringVar()
-    dropdown = tk.OptionMenu(nwindow, dvar, *list(extoin_lookup.keys()))
-    dropdown.pack()
+    d_input = QLineEdit(nwindow)
+    nbox.addWidget(d_input)
 
-    create = tk.Button(nwindow, text='Create', command=partial(newt_func, h_input, d_input, dvar, nwindow))
-    create.pack()
+    dropdown = QComboBox()
+    l = list(extoin_lookup.keys())
+    for i in range(len(extoin_lookup.keys())):
+        dropdown.insertItem(i, l[i])
+    nbox.addWidget(dropdown)
+
+    create = QPushButton()
+    create.setText('Create')
+    create.pressed.connect(partial(newt_func, h_input, d_input, dropdown, nwindow))
+    nbox.addWidget(create)
+    nwindow.show()
 
 def turbine_data(index: int):
-    twindow = tk.Toplevel()
-    twindow.wm_title(f'Turbine no. {index+1}: VAWTSoftware')
+    twindow = QWidget()
+    box = QVBoxLayout()
+    twindow.setLayout(box)
+    twindow.setWindowTitle(f'Turbine no. {index+1}: VAWTSoftware')
+    twindow.show()
 
-    lookup[turbines[index].kind]['func'](turbines[index], twindow)
+    lookup[turbines[index].kind]['func'](turbines[index], box)
 
-    model_button = tk.Button(twindow, text='Generate 3D model', command=partial(make_3d_model, index))
-    model_button.pack()
+    model_button = QPushButton(twindow)
+    model_button.setText('Generate 3D model') 
+    model_button.pressed.connect(partial(make_3d_model, index))
+    box.addWidget(model_button)
 
-    specific_button = tk.Button(twindow, text='Modify turbine specific parameters', command=partial(tspec_params, index, twindow))
-    specific_button.pack()
+    specific_button = QPushButton(twindow) 
+    specific_button.setText('Modify turbine specific parameters') 
+    specific_button.pressed.connect(partial(tspec_params, index, twindow))
+    box.addWidget(specific_button)
 
 def make_3d_model(index: int):
     askwindow = tk.Toplevel()
@@ -107,30 +149,29 @@ def make_3d_model(index: int):
         askwindow.destroy()
     else:
         askwindow.destroy()
-def tspec_params(index: int, twindow: tk.Toplevel):
-    swindow = tk.Toplevel()
-    swindow.wm_title(f'Turbine no. {index+1} parameters')
-    entries = lookup[turbines[index].kind]['spec'](swindow, turbines[index])
+def tspec_params(index: int, twindow: QWidget):
+    swindow = QWidget()
+    box = QVBoxLayout()
+    swindow.setLayout(box)
+    swindow.setWindowTitle(f'Turbine no. {index+1} parameters')
+    swindow.show()
+    entries = lookup[turbines[index].kind]['spec'](box, turbines[index])
 
-    done_var = tk.IntVar(swindow)
-    done_check = tk.Checkbutton(swindow, variable=done_var, onvalue=1, offvalue=0, text='Done')
-    done_check.pack()
+    done_check = QPushButton(swindow)
+    done_check.setText('Done')
+    box.addWidget(done_check)
 
-    while done_var.get() != 1 and twindow.winfo_exists():
-        swindow.update()
-    try:
-        for entry in entries:
-            turbines[index].specific[entry[1]] = float(entry[0].get())
-    except:
-        if twindow.winfo_exists():
-            showerror('Error', 'Values entered are invalid.', parent=swindow)
-    swindow.destroy()
-    twindow.destroy()
-    turbine_data(index)
+    def done():
+        try:
+            for entry in entries:
+                turbines[index].specific[entry[1]] = float(entry[0].text())
+        except Exception:
+            QMessageBox.critical(swindow, 'Error', 'Values entered are invalid.')
+        swindow.destroy()
+        twindow.destroy()
+        turbine_data(index)
+    done_check.pressed.connect(done)
 
-button = tk.Button(root, text="Create new...", command=new_turbine)
-button.grid(row=0, column=0)
-button2 = tk.Button(root, text="Designer", command=designer.init_designer)
-button2.grid(row=0, column=1)
-
-root.mainloop()
+window = MainWindow()
+window.show()
+app.exec()

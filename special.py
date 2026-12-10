@@ -1,9 +1,8 @@
-import tkinter as tk
-import tkinter.filedialog
 import formulas
 import meshmaker
-from tkinter.messagebox import showerror, askyesno
 from copy import copy
+from PyQt6.QtWidgets import QWidget, QLabel, QPushButton, QVBoxLayout, QLineEdit
+from PyQt6.QtCore import Qt
 
 class Turbine:
     def __init__(self, h: float, d: float, kind: str) -> None:
@@ -39,11 +38,19 @@ class Airfoil:
     def __call__(self):
         return self.points
 
-def regular_savonius_display(turbine: Turbine, twindow: tk.Toplevel):
-    tk.Label(twindow, text=f'Height: {turbine.h} m', justify='left').pack()
-    tk.Label(twindow, text=f'Diameter: {turbine.d} m', justify='left').pack()
-    tk.Label(twindow, text=f'Power coefficient: {turbine.Cp[0]} - {turbine.Cp[1]}', justify='left').pack()
-    tk.Label(twindow, text=f'Estimated power output @ 12 m/s: {round(turbine.power_output(12)[0], 2)}W - {round(turbine.power_output(12)[1], 2)}W', justify='left').pack()
+def regular_savonius_display(turbine: Turbine, box: QVBoxLayout):
+    l = QLabel()
+    l.setText(f'Height: {turbine.h} m')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    l = QLabel()
+    l.setText(f'Diameter: {turbine.d} m')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    l = QLabel()
+    l.setText(f'Power coefficient: {turbine.Cp[0]} - {turbine.Cp[1]}')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    l = QLabel()
+    l.setText(f'Estimated power output @ 12 m/s: {round(turbine.power_output(12)[0], 2)}W - {round(turbine.power_output(12)[1], 2)}W')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
 
     if 'beta' not in turbine.specific.keys():
         turbine.specific['beta'] = 0.24
@@ -51,8 +58,12 @@ def regular_savonius_display(turbine: Turbine, twindow: tk.Toplevel):
     d = turbine.d / (2 - turbine.specific['beta'])
     e = 2 * d - turbine.d
 
-    tk.Label(twindow, text=f'\nd - Vane diameter (m): {round(d, 4)}').pack()
-    tk.Label(twindow, text=f'e - Vane spacing (m): {round(e, 4)}').pack()
+    l = QLabel()
+    l.setText(f'\nd - Vane diameter (m): {round(d, 4)}')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    l = QLabel()
+    l.setText(f'e - Vane spacing (m): {round(e, 4)}')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
 
 def regular_savonius_pre3d(askwindow: tk.Toplevel):
     wl_label = tk.Label(askwindow, text='Wall thickness (m):')
@@ -122,12 +133,15 @@ performance of the turbine.')
     meshmaker.export_mesh(filename, mesh)
     meshmaker.raise_resolution()
 
-def regular_savonius_spec(swindow, turbine: Turbine):
+def regular_savonius_spec(box: QVBoxLayout, turbine: Turbine):
     entries = []
-    tk.Label(swindow, text="Beta (0.0 - 1.0):").pack()
-    entries.append((tk.Entry(swindow), 'beta'))
-    entries[-1][0].insert(tk.END, str(turbine.specific['beta']))
-    entries[-1][0].pack()
+    l = QLabel()
+    l.setText("Beta (0.0 - 1.0):")
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    d = QLineEdit()
+    box.addWidget(d)
+    entries.append((d, 'beta'))
+    d.insert(str(turbine.specific['beta']))
     return entries
 
 def darrieus_spec(swindow, turbine: Turbine):
