@@ -1,7 +1,7 @@
 import formulas
 import meshmaker
 from copy import copy
-from PyQt6.QtWidgets import QWidget, QLabel, QPushButton, QVBoxLayout, QLineEdit
+from PyQt6.QtWidgets import QWidget, QLabel, QVBoxLayout, QLineEdit, QMessageBox, QFileDialog
 from PyQt6.QtCore import Qt
 
 class Turbine:
@@ -65,29 +65,30 @@ def regular_savonius_display(turbine: Turbine, box: QVBoxLayout):
     l.setText(f'e - Vane spacing (m): {round(e, 4)}')
     box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
 
-def regular_savonius_pre3d(askwindow: tk.Toplevel):
-    wl_label = tk.Label(askwindow, text='Wall thickness (m):')
-    wl_text = tk.Entry(askwindow)
-    wl_label.pack()
-    wl_text.pack()
+def regular_savonius_pre3d(box: QVBoxLayout):
+    wl_label = QLabel()
+    wl_label.setText('Wall thickness (m):')
+    box.addWidget(wl_label)
+    wl_text = QLineEdit()
+    box.addWidget(wl_text)
     return wl_text
 
-def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filename, var: tk.Entry):
+def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filename, var: QLineEdit, parent: QWidget):
     d = turbine.d / (2 - turbine.specific['beta'])
     e = 2 * d - turbine.d
     meshes = []
     try:
-        thickness = float(var.get())
+        thickness = float(var.text())
     except:
-        showerror('Error', "Thickness value invalid.")
+        QMessageBox.critical(parent, 'Error', "Thickness value invalid.")
         raise Exception("Thickness value invalid.")
     meshmaker.lower_resolution()
     reduce = False
     if helicalization != 0 and turbine.h >= 10:
-        reduce = askyesno('Performance degradation', 'Creating a twisted turbine of the size requested takes a really long amount of time \
+        reduce = QMessageBox.question(parent, 'Performance degradation', 'Creating a twisted turbine of the size requested takes a really long amount of time \
 with standard precision. Do you want to reduce the precision of the twist along the heigth of \
 the turbine? Clicking yes will substantially reduce the compute time but will also create precision errors that can affect the \
-performance of the turbine.')
+performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes)
     if helicalization == 0:
         x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
         x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
@@ -107,7 +108,7 @@ performance of the turbine.')
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
         meshes.append(meshmaker.fill(xp, yp, 0))
         meshes.append(meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h))
-        if reduce: meshmaker.lower_resolution_extreme()
+        if reduce == QMessageBox.StandardButton.Yes: meshmaker.lower_resolution_extreme()
         meshes.append(meshmaker.helix_extrude(xp, yp, helicalization, turbine.h))
         meshmaker.lower_resolution()
         x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
@@ -115,7 +116,7 @@ performance of the turbine.')
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
         meshes.append(meshmaker.fill(xp, yp, 0))
         meshes.append(meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h))
-        if reduce: meshmaker.lower_resolution_extreme()
+        if reduce == QMessageBox.StandardButton.Yes: meshmaker.lower_resolution_extreme()
         meshes.append(meshmaker.helix_extrude(xp, yp, helicalization, turbine.h))
         meshmaker.lower_resolution()
     if top:
@@ -144,57 +145,69 @@ def regular_savonius_spec(box: QVBoxLayout, turbine: Turbine):
     d.insert(str(turbine.specific['beta']))
     return entries
 
-def darrieus_spec(swindow, turbine: Turbine):
+def darrieus_spec(box: QVBoxLayout, turbine: Turbine):
     entries = []
-    tk.Label(swindow, text="Blade pitch (deg):").pack()
-    entries.append((tk.Entry(swindow), 'pitch'))
-    entries[-1][0].insert(tk.END, str(turbine.specific['pitch']))
-    entries[-1][0].pack()
+    l = QLabel()
+    l.setText("Blade pitch (deg):")
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    d = QLineEdit()
+    box.addWidget(d)
+    entries.append((d, 'pitch'))
+    d.insert(str(turbine.specific['pitch']))
     return entries
 
-def darrieus_display(turbine: Turbine, twindow: tk.Toplevel):
-    tk.Label(twindow, text=f'Height: {turbine.h} m', justify='left').pack()
-    tk.Label(twindow, text=f'Diameter: {turbine.d} m', justify='left').pack()
-    tk.Label(twindow, text=f'Power coefficient: {turbine.Cp[0]} - {turbine.Cp[1]}', justify='left').pack()
-    tk.Label(twindow, text=f'Estimated power output @ 12 m/s: {round(turbine.power_output(12)[0], 2)}W - {round(turbine.power_output(12)[1], 2)}W', justify='left').pack()
+def darrieus_display(turbine: Turbine, box: QVBoxLayout):
+    l = QLabel()
+    l.setText(f'Height: {turbine.h} m')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    l = QLabel()
+    l.setText(f'Diameter: {turbine.d} m')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    l = QLabel()
+    l.setText(f'Power coefficient: {turbine.Cp[0]} - {turbine.Cp[1]}')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
+    l = QLabel()
+    l.setText(f'Estimated power output @ 12 m/s: {round(turbine.power_output(12)[0], 2)}W - {round(turbine.power_output(12)[1], 2)}W')
+    box.addWidget(l, alignment=Qt.AlignmentFlag.AlignLeft)
 
     if 'pitch' not in turbine.specific.keys():
-        turbine.specific['pitch'] = 9
+            turbine.specific['pitch'] = 9
 
-def darrieus_pre3d(askwindow: tk.Toplevel):
-    ask_label = tk.Label(askwindow, text='You are going to be asked for\nthe airfoil Selig .dat file in the next step.')
-    ask_label.pack()
-    sc_label = tk.Label(askwindow, text='Chord length (m):')
-    sc_text = tk.Entry(askwindow)
-    sc_label.pack()
-    sc_text.pack()
-    b_label = tk.Label(askwindow, text='Number of blades:')
-    b_text = tk.Entry(askwindow)
-    b_label.pack()
-    b_text.pack()
-    return sc_text, b_text
+def darrieus_pre3d(box: QVBoxLayout):
+    l = QLabel()
+    l.setText('You are going to be asked for\nthe airfoil Selig .dat file in the next step.')
+    box.addWidget(l)
+    ch_label = QLabel()
+    ch_label.setText('Chord length (m):')
+    box.addWidget(ch_label)
+    ch_text = QLineEdit()
+    box.addWidget(ch_text)
+    no_label = QLabel()
+    no_label.setText('Number of blades')
+    box.addWidget(no_label)
+    no_text = QLineEdit()
+    box.addWidget(no_text)
+    return ch_text, no_text
 
-def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var: list[tk.Entry]):
-    filename2 = tkinter.filedialog.askopenfilename(initialdir = "/",
-                                          title = "Select airfoil date file",
-                                          filetypes = (('Selig data file', '.dat'), ))
-    if type(filename2) != tuple and filename2 != '':
+def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var: list[QLineEdit], parent: QWidget):
+    filename2 = QFileDialog.getOpenFileName(parent, "Select airfoil date file", filter='Selig data file (*.dat)')[0]
+    if filename2 != '':
         xp, yp = Airfoil(filename2)()
         scale = 1
         no = 2
         try:
-            scale = float(var[0].get())
-            no = int(var[1].get())
+            scale = float(var[0].text())
+            no = int(var[1].text())
         except:
-            showerror('Error', 'Chord length or number of blades invalid.')
+            QMessageBox.critical(parent, 'Error', 'Chord length or number of blades invalid.')
             raise Exception('Chord length or number of blades invalid.')
         meshmaker.lower_resolution()
         reduce = False
         if helicalization != 0 and turbine.h >= 10:
-                reduce = askyesno('Performance degradation', 'Creating a twisted turbine of the size requested takes a really long amount of time \
-        with standard precision. Do you want to reduce the precision of the twist along the heigth of \
-        the turbine? Clicking yes will substantially reduce the compute time but will also create precision errors that can affect the \
-        performance of the turbine.')
+                reduce = QMessageBox.question(parent, 'Performance degradation', 'Creating a twisted turbine of the size requested takes a really long amount of time \
+with standard precision. Do you want to reduce the precision of the twist along the heigth of \
+the turbine? Clicking yes will substantially reduce the compute time but will also create precision errors that can affect the \
+performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes) == QMessageBox.StandardButton.Yes
         for i in range(len(xp)):
             xp[i] -= .5
             xp[i] *= scale

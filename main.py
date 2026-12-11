@@ -5,7 +5,7 @@ from special import *
 import designer
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QMainWindow, QPushButton, QWidget, QGridLayout, QApplication,\
-QVBoxLayout, QLabel, QLineEdit, QComboBox, QMessageBox, QCheckBox
+QVBoxLayout, QLabel, QLineEdit, QComboBox, QMessageBox, QCheckBox, QFileDialog
 import sys
 
 app = QApplication(sys.argv)
@@ -23,12 +23,12 @@ class MainWindow(QMainWindow):
 
         button = QPushButton()
         button.setText('Create new...')
-        button.pressed.connect(new_turbine)
+        button.clicked.connect(new_turbine)
         mainbox.addWidget(button, 0, 0)
 
         button2 = QPushButton()
         button2.setText('Designer')
-        button2.pressed.connect(designer.init_designer)
+        button2.clicked.connect(designer.init_designer)
         mainbox.addWidget(button2, 0, 1)
 
 extoin_lookup = {}
@@ -47,7 +47,7 @@ def newt_func(input_h: QLineEdit, input_d: QLineEdit, dropdown: QComboBox, nwind
         nwindow.close()
         new_button = QPushButton(window)
         new_button.setText(f'{dropdown.currentText()} - {len(turbines)}')
-        new_button.pressed.connect(partial(turbine_data, len(turbines)-1))
+        new_button.clicked.connect(partial(turbine_data, len(turbines)-1))
         window.mainbox.addWidget(new_button, row, column)
         column += 1
         if column >= 3:
@@ -85,7 +85,7 @@ def new_turbine():
 
     create = QPushButton()
     create.setText('Create')
-    create.pressed.connect(partial(newt_func, h_input, d_input, dropdown, nwindow))
+    create.clicked.connect(partial(newt_func, h_input, d_input, dropdown, nwindow))
     nbox.addWidget(create)
     nwindow.show()
 
@@ -100,55 +100,61 @@ def turbine_data(index: int):
 
     model_button = QPushButton(twindow)
     model_button.setText('Generate 3D model') 
-    model_button.pressed.connect(partial(make_3d_model, index))
+    model_button.clicked.connect(partial(make_3d_model, index))
     box.addWidget(model_button)
 
     specific_button = QPushButton(twindow) 
     specific_button.setText('Modify turbine specific parameters') 
-    specific_button.pressed.connect(partial(tspec_params, index, twindow))
+    specific_button.clicked.connect(partial(tspec_params, index, twindow))
     box.addWidget(specific_button)
 
 def make_3d_model(index: int):
-    askwindow = tk.Toplevel()
+    askwindow = QWidget()
+    askwindow.setWindowTitle('VAWTSoftware')
+    box = QVBoxLayout()
+    askwindow.setLayout(box)
+    askwindow.show()
     
-    v = lookup[turbines[index].kind]['pre3d'](askwindow)
+    v = lookup[turbines[index].kind]['pre3d'](box)
 
-    ha_label = tk.Label(askwindow, text='Top rotation angle (deg):')
-    ha_text = tk.Entry(askwindow)
-    ha_text.insert(tk.END, '0')
-    ha_label.pack()
-    ha_text.pack()
+    ha_label = QLabel(askwindow)
+    ha_label.setText('Top rotation angle (deg):')
+    ha_text = QLineEdit(askwindow)
+    ha_text.insert('0')
+    box.addWidget(ha_label)
+    box.addWidget(ha_text)
 
-    top_var = tk.IntVar(askwindow)
-    top_check = tk.Checkbutton(askwindow, variable=top_var, onvalue=1, offvalue=0, text='Top support')
-    top_check.pack()
+    top_check = QCheckBox(askwindow)
+    top_check.setText('Top support')
+    box.addWidget(top_check)
 
-    bottom_var = tk.IntVar(askwindow)
-    bottom_check = tk.Checkbutton(askwindow, variable=bottom_var, onvalue=1, offvalue=0, text='Bottom support')
-    bottom_check.pack()
+    bottom_check = QCheckBox(askwindow)
+    bottom_check.setText('Bottom support')
+    box.addWidget(bottom_check)
 
-    done_var = tk.IntVar(askwindow)
-    done_check = tk.Checkbutton(askwindow, variable=done_var, onvalue=1, offvalue=0, text='Done')
-    done_check.pack()
+    proceed_btn = QPushButton(askwindow)
+    proceed_btn.setText('Proceed')
+    box.addWidget(proceed_btn)
 
-    while done_var.get() != 1 and askwindow.winfo_exists():
-        askwindow.update()
-    try:
-        top = top_var.get() == 1
-        bottom = bottom_var.get() == 1
-        helicalization = float(ha_text.get())
-    except:
-        showerror('Error', 'Top rotation angle value is invalid.')
-        raise Exception("Top rotation angle value is invalid.")
+    def proceed():
+        try:
+            top = top_check.isChecked()
+            bottom = bottom_check.isChecked()
+            helicalization = float(ha_text.text())
+        except:
+            QMessageBox.critical(askwindow, 'Error', 'Top rotation angle value is invalid.')
+            raise Exception("Top rotation angle value is invalid.")
 
-    filename = tkinter.filedialog.asksaveasfilename(initialdir = "/",
-                                      title = "Save 3D model",
-                                      filetypes = (('STL 3D model', '.stl'), ))
-    if type(filename) != tuple and filename != '':
-        lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v)
-        askwindow.destroy()
-    else:
-        askwindow.destroy()
+        filename = QFileDialog().getSaveFileName(askwindow, "Save 3D model", filter='STL 3D model (*.stl)')[0]
+        if filename != '':
+            if filename[-4:] != '.stl':
+                filename += '.stl'
+            lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v, askwindow)
+            askwindow.destroy()
+        else:
+            askwindow.destroy()
+
+    proceed_btn.clicked.connect(proceed)
 def tspec_params(index: int, twindow: QWidget):
     swindow = QWidget()
     box = QVBoxLayout()
@@ -170,7 +176,7 @@ def tspec_params(index: int, twindow: QWidget):
         swindow.destroy()
         twindow.destroy()
         turbine_data(index)
-    done_check.pressed.connect(done)
+    done_check.clicked.connect(done)
 
 window = MainWindow()
 window.show()

@@ -6,8 +6,7 @@ from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import vtkPolyData, vtkCellArray
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData, vtkPolyLine
 import trimesh
-from tkinter.messagebox import showinfo
-from tkinter import Toplevel, Label
+from PyQt6.QtWidgets import QWidget, QMessageBox, QLabel, QHBoxLayout, QApplication
 
 res_general = 0.001
 
@@ -176,9 +175,17 @@ def stitch(xp1, yp1, xp2, yp2):
     return xp, yp
 
 def export_mesh(name, msh):
-    t = Toplevel()
-    Label(t, text='Please wait for the mesh to generate...').pack()
-    t.update()
+    t = QWidget()
+    t.setWindowTitle('Please wait for the mesh to generate...')
+    box = QHBoxLayout()
+    t.setLayout(box)
+    l = QLabel(t)
+    l.setText('Please wait for the mesh to generate...')
+    box.addWidget(l)
+    t.show()
+    t.repaint()
+    QApplication.processEvents()
+
     vertices = msh.vectors.reshape(-1, 3)
     faces = np.arange(len(vertices)).reshape(-1, 3)
 
@@ -187,7 +194,7 @@ def export_mesh(name, msh):
     trimsh.fill_holes()
     trimsh.export(name, 'stl')
     t.destroy()
-    showinfo("Success", "Mesh exported.")
+    QMessageBox.information(None, "Success", "Mesh exported.")
 
 def lower_resolution():
     global res_general
