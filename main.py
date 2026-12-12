@@ -1,5 +1,3 @@
-import tkinter as tk
-import tkinter.messagebox as msg
 from functools import partial
 from special import *
 import designer
@@ -117,6 +115,13 @@ def make_3d_model(index: int):
     
     v = lookup[turbines[index].kind]['pre3d'](box)
 
+    p_label = QLabel(askwindow)
+    p_label.setText('Precision (0.1 - 100)')
+    box.addWidget(p_label)
+    p_text = QLineEdit()
+    p_text.insert('1')
+    box.addWidget(p_text)
+
     ha_label = QLabel(askwindow)
     ha_label.setText('Top rotation angle (deg):')
     ha_text = QLineEdit(askwindow)
@@ -141,6 +146,7 @@ def make_3d_model(index: int):
             top = top_check.isChecked()
             bottom = bottom_check.isChecked()
             helicalization = float(ha_text.text())
+            precision = 1 / max(1, min(100, float(p_text.text())))
         except:
             QMessageBox.critical(askwindow, 'Error', 'Top rotation angle value is invalid.')
             raise Exception("Top rotation angle value is invalid.")
@@ -149,7 +155,7 @@ def make_3d_model(index: int):
         if filename != '':
             if filename[-4:] != '.stl':
                 filename += '.stl'
-            lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v, askwindow)
+            lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v, askwindow, precision)
             askwindow.destroy()
         else:
             askwindow.destroy()

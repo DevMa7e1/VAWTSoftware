@@ -12,7 +12,7 @@ res_general = 0.001
 def sweep(start, finish, amount):
     return start + (finish-start) * amount
 
-def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, reverse = False):
+def make_arc(x, y, d, x1, y1, x2, y2, big_arc = False, inside: bool = True):
     xp = []
     yp = []
     if round(abs(x-x1)**2 + abs(y-y1)**2, 14) != round((d / 2)**2, 14):
@@ -97,6 +97,17 @@ def rotate_profile_around_origin(xp, yp, angle):
         ypn.append(y)
     return xpn, ypn
 
+def rotate_triangles_around_origin(triangles, angle):
+    angle = angle / 180 * math.pi
+    for index in range(len(triangles)):
+        triangle = triangles[index]
+        for i in range(3):
+            point = triangle[i]
+            x = point[0] * math.cos(angle) - point[1] * math.sin(angle)
+            y = point[1] * math.cos(angle) + point[0] * math.sin(angle)
+            triangles[index][i] = (x, y, triangles[index][i][2])
+    return triangles
+
 def rotate_point(x, y, angle):
     angle = angle / 180 * math.pi
     nx = x * math.cos(angle) - y * math.sin(angle)
@@ -108,14 +119,13 @@ def extrude(xp, yp, z, height):
     for i in range(len(xp)-1):
         px = [xp[i], xp[i+1]]
         py = [yp[i], yp[i+1]]
-
         triangles.append([ [px[0], py[0], z],
                         [px[0], py[0], z+height],
-                        [px[1], py[1], z]])
+                        [px[1], py[1], z+height]])
 
-        triangles.append([ [px[1], py[1], z],
-                        [px[0], py[0], z+height],
-                        [px[1], py[1], z+height] ])
+        triangles.append([ [px[0], py[0], z],
+                        [px[1], py[1], z+height],
+                        [px[1], py[1], z] ])
 
     return triangles
 def make_points_3d(xp, yp, z):
@@ -166,6 +176,7 @@ def stitch(xp1, yp1, xp2, yp2):
         xp.append(i)
     for i in yp1:
         yp.append(i)
+
     for i in xp2[::-1]:
         xp.append(i)
     for i in yp2[::-1]:
@@ -190,14 +201,14 @@ def export_mesh(name, msh: stl.mesh.Mesh):
     t.destroy()
     QMessageBox.information(None, "Success", "Mesh exported.")
 
-def lower_resolution():
+def lower_resolution(res: float):
     global res_general
-    res_general = 0.01
+    res_general = 0.01 * res
 
-def raise_resolution():
+def raise_resolution(res: float):
     global res_general
-    res_general = 0.001
+    res_general = 0.001 * res
 
-def lower_resolution_extreme():
+def lower_resolution_extreme(res: float):
     global res_general
-    res_general = 0.1
+    res_general = 0.1 * res

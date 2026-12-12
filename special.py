@@ -73,7 +73,7 @@ def regular_savonius_pre3d(box: QVBoxLayout):
     box.addWidget(wl_text)
     return wl_text
 
-def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filename, var: QLineEdit, parent: QWidget):
+def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filename, var: QLineEdit, parent: QWidget, resolution: float):
     d = turbine.d / (2 - turbine.specific['beta'])
     e = 2 * d - turbine.d
     meshes = []
@@ -82,7 +82,7 @@ def regular_savonius_model(turbine: Turbine, top, bottom, helicalization, filena
     except:
         QMessageBox.critical(parent, 'Error', "Thickness value invalid.")
         raise Exception("Thickness value invalid.")
-    meshmaker.lower_resolution()
+    meshmaker.lower_resolution(resolution)
     reduce = False
     if helicalization != 0 and turbine.h >= 10:
         reduce = QMessageBox.question(parent, 'Performance degradation', 'Creating a twisted turbine of the size requested takes a really long amount of time \
@@ -96,7 +96,7 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
         meshes.append(meshmaker.fill(xp, yp, 0))
         meshes.append(meshmaker.fill(xp, yp, turbine.h))
         meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
-        x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
+        x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0, inside=True)
         x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
         meshes.append(meshmaker.fill(xp, yp, 0))
@@ -108,17 +108,17 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
         meshes.append(meshmaker.fill(xp, yp, 0))
         meshes.append(meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h))
-        if reduce == QMessageBox.StandardButton.Yes: meshmaker.lower_resolution_extreme()
+        if reduce == QMessageBox.StandardButton.Yes: meshmaker.lower_resolution_extreme(resolution)
         meshes.append(meshmaker.helix_extrude(xp, yp, helicalization, turbine.h))
-        meshmaker.lower_resolution()
+        meshmaker.lower_resolution(resolution)
         x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0)
         x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
         xp, yp = meshmaker.stitch(x1, y1, x2, y2)
         meshes.append(meshmaker.fill(xp, yp, 0))
         meshes.append(meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp, yp, helicalization), turbine.h))
-        if reduce == QMessageBox.StandardButton.Yes: meshmaker.lower_resolution_extreme()
+        if reduce == QMessageBox.StandardButton.Yes: meshmaker.lower_resolution_extreme(resolution)
         meshes.append(meshmaker.helix_extrude(xp, yp, helicalization, turbine.h))
-        meshmaker.lower_resolution()
+        meshmaker.lower_resolution(resolution)
     if top:
         meshes.append(meshmaker.extrude(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h, thickness))
         meshes.append(meshmaker.fill(*meshmaker.make_arc(0, 0, turbine.d+thickness*2, -turbine.d / 2 - thickness, 0, -turbine.d/2 - thickness, 0), turbine.h))
@@ -132,7 +132,7 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
         a += i
     mesh = meshmaker.convert_to_mesh(a)
     meshmaker.export_mesh(filename, mesh)
-    meshmaker.raise_resolution()
+    meshmaker.raise_resolution(1)
 
 def regular_savonius_spec(box: QVBoxLayout, turbine: Turbine):
     entries = []
@@ -189,7 +189,7 @@ def darrieus_pre3d(box: QVBoxLayout):
     box.addWidget(no_text)
     return ch_text, no_text
 
-def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var: list[QLineEdit], parent: QWidget):
+def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var: list[QLineEdit], parent: QWidget, resolution: float):
     filename2 = QFileDialog.getOpenFileName(parent, "Select airfoil date file", filter='Selig data file (*.dat)')[0]
     if filename2 != '':
         xp, yp = Airfoil(filename2)()
@@ -201,7 +201,7 @@ def darrieus_model(turbine: Turbine, top, bottom, helicalization, filename, var:
         except:
             QMessageBox.critical(parent, 'Error', 'Chord length or number of blades invalid.')
             raise Exception('Chord length or number of blades invalid.')
-        meshmaker.lower_resolution()
+        meshmaker.lower_resolution(resolution)
         reduce = False
         if helicalization != 0 and turbine.h >= 10:
                 reduce = QMessageBox.question(parent, 'Performance degradation', 'Creating a twisted turbine of the size requested takes a really long amount of time \
@@ -279,12 +279,12 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
                 xp2, yp2 = i
                 triangles += meshmaker.fill(xp2, yp2, 0)
                 triangles += meshmaker.fill(*meshmaker.rotate_profile_around_origin(xp2, yp2, helicalization), turbine.h)
-                if reduce: meshmaker.lower_resolution_extreme()
+                if reduce: meshmaker.lower_resolution_extreme(resolution)
                 triangles += meshmaker.helix_extrude(xp2, yp2, helicalization, turbine.h)
-                meshmaker.lower_resolution()
-            if reduce: meshmaker.lower_resolution_extreme()
+                meshmaker.lower_resolution(resolution)
+            if reduce: meshmaker.lower_resolution_extreme(resolution)
             triangles += meshmaker.helix_extrude(xp, yp, helicalization, turbine.h)
-            meshmaker.lower_resolution()
+            meshmaker.lower_resolution(resolution)
             if bottom:
                 xp, yp = [], []
                 rt = meshmaker.rotate_point
@@ -313,7 +313,7 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
                 triangles += meshmaker.extrude(xp, yp, turbine.h, turbine.h/100)
                 triangles += meshmaker.fill(xp, yp, turbine.h/100*101)
         meshmaker.export_mesh(filename, meshmaker.convert_to_mesh(triangles))
-        meshmaker.raise_resolution()
+        meshmaker.raise_resolution(1)
 
 lookup = {'regular_savonius': {'name': 'Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model, 'spec': regular_savonius_spec, 'pre3d': regular_savonius_pre3d},
          'darrieus': {'name': 'Darrieus', 'Cp': (0.3, 0.4), 'func': darrieus_display, 'func_3d': darrieus_model, 'spec': darrieus_spec, 'pre3d': darrieus_pre3d}}
