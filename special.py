@@ -104,30 +104,17 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
         meshes.append(meshmaker.fill(xp, yp, turbine.h))
         meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
 
-        meshmaker.lower_resolution_extreme(1)
-        img1s, img2s = [], []
-        for i in range(0, 360, 30):
-            x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
-            x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
-            xp, yp = meshmaker.stitch(x1, y1, x2, y2)
-            img1 = simple_render.render_extrude(simple_render.convert_to_points(*meshmaker.rotate_profile_around_origin(xp, yp, i), turbine.d), turbine.h, turbine.d * 2, 2)
-            img1s.append(img1)
-        for i in range(0, 360, 30):
-            x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0, inside=True)
-            x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
-            xp, yp = meshmaker.stitch(x1, y1, x2, y2)
-            img2 = simple_render.render_extrude(simple_render.convert_to_points(*meshmaker.rotate_profile_around_origin(xp, yp, i), turbine.d), turbine.h, turbine.d * 2, 3)
-            img2s.append(img2)
-        imgs = []
-        for i in range(len(img1s)):
-            if i < len(img1s) // 2:
-                img = img2s[i]
-                img.alpha_composite(img1s[i])
-                imgs.append(img)
-            else:
-                img = img1s[i]
-                img.alpha_composite(img2s[i])
-                imgs.append(img)
+        meshmaker.lower_resolution(4)
+        x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
+        x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
+        xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+        img1 = simple_render.render_extrude(simple_render.convert_to_points(xp, yp, turbine.d), turbine.d * 2, 2)
+        
+        x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0, inside=True)
+        x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
+        xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+        img2 = simple_render.render_extrude(simple_render.convert_to_points(xp, yp, turbine.d), turbine.d * 2, 3)
+        img2.alpha_composite(img1)
         meshmaker.lower_resolution(1)
 
     else:
@@ -266,14 +253,22 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
             extra.append(meshmaker.rotate_profile_around_origin(copy(xp), copy(yp), (360/no) * i))
         triangles = []
         if helicalization == 0:
+            imgs = []
             triangles += meshmaker.fill(xp, yp, 0)
             triangles += meshmaker.fill(xp, yp, turbine.h)
+            triangles += meshmaker.extrude(xp, yp, 0, turbine.h)
+            color = 0
+            imgs.append(simple_render.render_extrude(simple_render.convert_to_points(xp, yp, turbine.d), turbine.d * 2, color+1))
             for i in extra:
                 xp2, yp2 = i
                 triangles += meshmaker.fill(xp2, yp2, 0)
                 triangles += meshmaker.fill(xp2, yp2, turbine.h)
                 triangles += meshmaker.extrude(xp2, yp2, 0, turbine.h)
-            triangles += meshmaker.extrude(xp, yp, 0, turbine.h)
+                color = (color + 1) % 3
+                imgs.append(simple_render.render_extrude(simple_render.convert_to_points(xp2, yp2, turbine.d), turbine.d * 2, color+1))
+            img = imgs[0]
+            for i in range(1, len(imgs)):
+                img.alpha_composite(imgs[i])
             if bottom:
                 xp, yp = [], []
                 rt = meshmaker.rotate_point

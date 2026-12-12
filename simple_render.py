@@ -3,8 +3,8 @@ from PIL import Image, ImageDraw
 def easeOutQuad(x: float):
     return x ** 3
 
-def render_extrude(points: list[tuple[float, float]], h, w, c: int = 2):
-    image = Image.new('RGBA', (500, 500), (0, 0, 0, 0))
+def render_extrude(points: list[tuple[float, float]], w, c: int = 2):
+    image = Image.new('RGBA', (250, 250), (0, 0, 0, 0))
     draw = ImageDraw.ImageDraw(image)
     max_y = 0
     min_y = points[0][1]
@@ -29,11 +29,12 @@ def render_extrude(points: list[tuple[float, float]], h, w, c: int = 2):
                 color = (0, 0, round(factor * 255), 255)
             else:
                 color = (round(factor * 255), 0, 0, 255)
-            x1 = round(point[0] / w * 500)
-            x2 = round(last[0] / w * 500)
+            x1 = round(point[0] / w * 250)
+            x2 = round(last[0] / w * 250)
             if x1 < x2:
                 x2, x1 = x1, x2
-            draw.rectangle(((x2, 0), (x1, 500)), fill=color)
+            draw.rectangle(((x2, 0), (x1, 250)), fill=color)
+            print(x1)
     return image
 
 def convert_to_points(xp: list[float], yp: list[float], diameter: float):
