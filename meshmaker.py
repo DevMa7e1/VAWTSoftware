@@ -5,7 +5,6 @@ from vtkmodules.vtkFiltersGeneral import vtkContourTriangulator
 from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import vtkPolyData, vtkCellArray
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData, vtkPolyLine
-import trimesh
 from PyQt6.QtWidgets import QWidget, QMessageBox, QLabel, QHBoxLayout, QApplication
 
 res_general = 0.001
@@ -107,17 +106,18 @@ def rotate_point(x, y, angle):
 def extrude(xp, yp, z, height):
     triangles = []
     for i in range(len(xp)-1):
-        px = (xp[i], xp[i+1])
-        py = (yp[i], yp[i+1])
+        px = [xp[i], xp[i+1]]
+        py = [yp[i], yp[i+1]]
+
         triangles.append([ [px[0], py[0], z],
-                        [px[1], py[1], z],
+                        [px[0], py[0], z+height],
+                        [px[1], py[1], z]])
+
+        triangles.append([ [px[1], py[1], z],
+                        [px[0], py[0], z+height],
                         [px[1], py[1], z+height] ])
 
-        triangles.append([ [px[0], py[0], z],
-                        [px[1], py[1], z+height],
-                        [px[0], py[0], z+height] ])
     return triangles
-
 def make_points_3d(xp, yp, z):
     return (xp, yp, [z] * len(xp))
 
@@ -174,7 +174,7 @@ def stitch(xp1, yp1, xp2, yp2):
     yp.append(yp[0])
     return xp, yp
 
-def export_mesh(name, msh):
+def export_mesh(name, msh: stl.mesh.Mesh):
     t = QWidget()
     t.setWindowTitle('Please wait for the mesh to generate...')
     box = QHBoxLayout()
@@ -186,13 +186,7 @@ def export_mesh(name, msh):
     t.repaint()
     QApplication.processEvents()
 
-    vertices = msh.vectors.reshape(-1, 3)
-    faces = np.arange(len(vertices)).reshape(-1, 3)
-
-    trimsh = trimesh.Trimesh(vertices, faces, process=True)
-    trimsh.fix_normals()
-    trimsh.fill_holes()
-    trimsh.export(name, 'stl')
+    msh.save(name, update_normals=True)
     t.destroy()
     QMessageBox.information(None, "Success", "Mesh exported.")
 
