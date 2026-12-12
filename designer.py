@@ -1,17 +1,15 @@
-from PIL import Image, ImageTk
+from PIL import Image
 import numpy as np
-import tkinter as tk
 import math
 import meshmaker
+from PyQt6.QtWidgets import QWidget, QLabel, QLineEdit, QPushButton, QMessageBox, QHBoxLayout, QVBoxLayout, QFileDialog
 from copy import copy
 from functools import partial
-from tkinter import filedialog
-from tkinter.messagebox import showerror as _showerror, showwarning as _showwarning
 
 def showerror(title, message):
-    _showerror(title, message, parent=designer)
+    QMessageBox.critical(designer, title, message)
 def showwarning(title, message):
-    _showwarning(title, message, parent=designer)
+    QMessageBox.warning(designer, title, message)
 
 class Point:
     def __init__(self, name, position):
@@ -76,14 +74,15 @@ class Move:
         return evaluate(self.dis)
 
 raw = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
-image: ImageTk.PhotoImage = None #type: ignore
-the_label: tk.Label = None #type: ignore
-designer: tk.Toplevel = None #type: ignore
-cmd_in: tk.Entry = None #type: ignore
+image: Image.Image = None #type: ignore
+the_label: QLabel = None #type: ignore
+designer: QWidget = None #type: ignore
+cmd_in: QLineEdit = None #type: ignore
+box: QVBoxLayout = None #type: ignore
 px, py = [], []
 
 def init_designer():
-    global designer, the_label, cmd_in, image, raw, image, px, py, elements
+    global designer, the_label, cmd_in, image, raw, image, px, py, elements, box
     raw = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
     image = None #type: ignore
     the_label = None #type: ignore
@@ -91,19 +90,29 @@ def init_designer():
     cmd_in = None #type: ignore
     px, py = [], []
     elements = []
-    designer = tk.Toplevel()
-    designer.wm_title("VAWTSoftware Profile Designer")
-    image = ImageTk.PhotoImage(Image.fromarray(raw, 'RGB'))
-    the_label = tk.Label(designer, image=image)
-    the_label.grid(column=0, row=0)
-    frame = tk.Frame(designer)
-    frame.grid(column=0, row=1)
-    cmd_in = tk.Entry(frame, width=56)
-    cmd_in.grid(column=0, row=1)
-    run = tk.Button(frame, text='Run', command=run_cmd)
-    run.grid(column=1, row=1)
-    turn = tk.Button(designer, text='Turn into a turbine', command=turn_into_profiles)
-    turn.grid(column=0, row=2)
+    designer = QWidget()
+    box = QVBoxLayout()
+    designer.setLayout(box)
+    designer.setWindowTitle("VAWTSoftware Profile Designer")
+    image = Image.fromarray(raw, 'RGB')
+    the_label = QLabel(designer)
+    the_label.setPixmap(image.toqpixmap())
+    box.addWidget(the_label)
+    frame = QHBoxLayout()
+    frame_container = QWidget()
+    frame_container.setLayout(frame)
+    box.addWidget(frame_container)
+    cmd_in = QLineEdit(frame_container)
+    frame.addWidget(cmd_in)
+    run = QPushButton(frame_container)
+    run.setText('Run')
+    run.clicked.connect(run_cmd)
+    frame.addWidget(run)
+    turn = QPushButton(designer) 
+    turn.setText('Turn into a turbine')
+    turn.clicked.connect(turn_into_profiles)
+    box.addWidget(turn)
+    designer.show()
 
 elements = []
 
@@ -156,14 +165,14 @@ def draw_with_meshmaker(element):
 def run_cmd():
     try:
         global px, py
-        cmd = cmd_in.get()
+        cmd = cmd_in.text()
         parts = cmd.split(' ')
         match parts[0]:
             case 'point':
                 if len(parts) == 3:
                     elements.append(Point(parts[1], parts[2]))
                     draw_point(elements[-1])
-                    cmd_in.delete(0, tk.END)
+                    cmd_in.setText('')
                 else:
                     showwarning('Designer', 'Invalid syntax.')
             case 'line':
@@ -173,38 +182,38 @@ def run_cmd():
                     px += pxt
                     py += pyt
                     redraw_all()
-                    cmd_in.delete(0, tk.END)
+                    cmd_in.setText('')
                 else:
                     showwarning('Designer', 'Invalid syntax.')
             case 'arc':
                 if len(parts) == 6:
                     elements.append(Arc(parts[1], parts[3], parts[4], parts[2], parts[5].lower() == 'yes'))
                     redraw_all()
-                    cmd_in.delete(0, tk.END)
+                    cmd_in.setText('')
                 else:
                     showwarning('Designer', 'Invalid syntax.')
             case 'sep':
                 elements.append(Separator())
-                cmd_in.delete(0, tk.END)
+                cmd_in.setText('')
             case 'copy-rotate':
                 if len(parts) == 2:
                     elements.append(CopyRotate(float(parts[1])))
                     redraw_all()
-                    cmd_in.delete(0, tk.END)
+                    cmd_in.setText('')
                 else:
                     showwarning('Designer', 'Invalid syntax.')
             case 'cut-at-circle':
                 if len(parts) == 2:
                     elements.append(CutAtCircle(float(parts[1])))
                     redraw_all()
-                    cmd_in.delete(0, tk.END)
+                    cmd_in.setText('')
                 else:
                     showwarning('Designer', 'Invalid syntax.')
             case 'rotate':
                 if len(parts) == 2:
                     elements.append(Rotate(float(parts[1])))
                     redraw_all()
-                    cmd_in.delete(0, tk.END)
+                    cmd_in.setText('')
                 else:
                     showwarning('Designer', 'Invalid syntax.')
             case 'rotate-point':
@@ -215,18 +224,18 @@ def run_cmd():
                                 nx, ny = meshmaker.rotate_point(*i(), float(parts[2]))
                                 i.p = f'({str(nx)},{str(ny)})'
                     redraw_all()
-                    cmd_in.delete(0, tk.END)
+                    cmd_in.setText('')
                 else:
                     showwarning('Designer', 'Invalid syntax.')
             case 'undo':
                 elements.pop()
                 redraw_all()
-                cmd_in.delete(0, tk.END)
+                cmd_in.setText('')
             case 'move':
                 if len(parts) == 2:
                     elements.append(Move(parts[1]))
                     redraw_all()
-                    cmd_in.delete(0, tk.END)
+                    cmd_in.setText('')
                 else:
                     showwarning('Designer', 'Invalid syntax.')
             case 'move-point':
@@ -246,7 +255,7 @@ def run_cmd():
                                         raise Exception('Cannot move point past plane limits.')
                                     i.p = f'({str(nx)},{str(ny)})'
                         redraw_all()
-                        cmd_in.delete(0, tk.END)
+                        cmd_in.setText('')
                     else:
                         showwarning('Designer', 'Invalid syntax.')
             case _:
@@ -359,8 +368,8 @@ def convert_pos_to_screen(x, y):
 
 def update():
     global image
-    image = ImageTk.PhotoImage(Image.fromarray(raw))
-    the_label.config(image=image)
+    image = Image.fromarray(raw)
+    the_label.setPixmap(image.toqpixmap())
 
 def mapp(x, in_min, in_max, out_min, out_max):
     return int((x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min)
@@ -369,9 +378,10 @@ def sweep(start, end, fraction):
     return (end - start) * fraction + start
 
 perimg = None
+ext = None
 
 def turn_into_profiles():
-    global perimg
+    global perimg, ext
     profiles = []
     pxp, pyp = [], []
 
@@ -381,7 +391,7 @@ def turn_into_profiles():
         return math.sqrt(x**2 + y**2)
     
     code = 'from copy import copy\nprofiles = [[[],[]]]\n'
-    meshmaker.lower_resolution()
+    meshmaker.lower_resolution(1)
     first = True
     for i in elements:
         if type(i) == Line:
@@ -465,7 +475,11 @@ profiles[-1] = [xp, yp]"""
 
     profiles.append((pxp, pyp))
 
-    showwindow = tk.Toplevel()
+    showwindow = QWidget()
+    showwindow.setWindowTitle('VAWTSoftware')
+    ext = showwindow
+    box = QVBoxLayout()
+    showwindow.setLayout(box)
     r = np.full((500, 500, 3), 2 ** 8 - 1, dtype=np.uint8)
     for j in profiles:
         for i in range(len(j[0])):
@@ -473,63 +487,77 @@ profiles[-1] = [xp, yp]"""
             y = j[1][i]
             xp, yp = convert_pos_to_screen(x, y)
             r[xp][yp] = [0] * 3
-    img = ImageTk.PhotoImage(Image.fromarray(r))
+    img = Image.fromarray(r)
     perimg = img
-    label = tk.Label(showwindow, image=perimg)
-    label.pack()
-    label2 = tk.Label(showwindow, text="Done! The resulting profile can now be turned into a 3D model.")
-    label2.pack()
-    frame = tk.Frame(showwindow)
-    frame.pack()
-    button1 = tk.Button(frame, text="Make 3D", command=partial(make_3d, profiles))
-    button1.grid(column=0, row=0)
-    meshmaker.raise_resolution()
-    #button2 = tk.Button(frame, text="Copy code to clipboard", command=partial(designer.clipboard_append, code))
-    #button2.grid(column=1, row=0)
+    label = QLabel(showwindow)
+    label.setPixmap(perimg.toqpixmap())
+    box.addWidget(label)
+    label2 = QLabel(showwindow)
+    label2.setText("Done! The resulting profile can now be turned into a 3D model.")
+    box.addWidget(label2)
+    button1 = QPushButton(showwindow)
+    button1.setText("Make 3D")
+    button1.clicked.connect(partial(make_3d, profiles))
+    box.addWidget(button1)
+    meshmaker.raise_resolution(1)
+    showwindow.show()
+    # button2 = QPushButton(showwindow)
+    # button2.setText("Copy code to clipboard")
+    # button2.clicked.connect(partial(designer.clipboard_append, code))
+    # box.addWidget(button2)
 
+ext2 = None
 def make_3d(profiles):
-    askwindow = tk.Toplevel()
+    global ext2
+    askwindow = QWidget()
+    askwindow.setWindowTitle('VAWTSoftware')
+    ext2 = askwindow
+    box = QVBoxLayout()
+    askwindow.setLayout(box)
     
-    wl_label = tk.Label(askwindow, text='Height (m):')
-    wl_text = tk.Entry(askwindow)
-    wl_label.pack()
-    wl_text.pack()
+    wl_label = QLabel(askwindow)
+    wl_label.setText('Height (m):')
+    wl_text = QLineEdit(askwindow)
+    box.addWidget(wl_label)
+    box.addWidget(wl_text)
 
-    ha_label = tk.Label(askwindow, text='Top rotation angle (deg):')
-    ha_text = tk.Entry(askwindow)
-    ha_text.insert(tk.END, '0')
-    ha_label.pack()
-    ha_text.pack()
+    ha_label = QLabel(askwindow)
+    ha_label.setText('Top rotation angle (deg):')
+    ha_text = QLineEdit(askwindow)
+    ha_text.insert('0')
+    box.addWidget(ha_label)
+    box.addWidget(ha_text)
 
-    done_var = tk.IntVar(askwindow)
-    done_check = tk.Checkbutton(askwindow, variable=done_var, onvalue=1, offvalue=0, text='Done')
-    done_check.pack()
+    proceed_btn = QPushButton()
+    proceed_btn.setText('Proceed')
+    box.addWidget(proceed_btn)
 
-    while done_var.get() != 1 and askwindow.winfo_exists():
-        askwindow.update()
-    try:
-        height = float(wl_text.get())
-        helicalization = float(ha_text.get())
-    except:
-        showerror('Error', 'Height or top rotation angle value is invalid.')
-        raise Exception("Height or rotation angle value is invalid.")
-    askwindow.destroy()
+    def proceed():
+        try:
+            height = float(wl_text.text())
+            helicalization = float(ha_text.text())
+        except:
+            showerror('Error', 'Height or top rotation angle value is invalid.')
+            raise Exception("Height or rotation angle value is invalid.")
+        askwindow.destroy()
 
-    filename = filedialog.asksaveasfilename(initialdir = "/",
-                                      title = "Save 3D model",
-                                      filetypes = (('STL 3D model', '.stl'), ))
-    if type(filename) != tuple and filename != '':
-        triangles = []
-        meshmaker.lower_resolution()
-        if helicalization == 0:
-            for i in profiles:
-                triangles += meshmaker.fill(i[0], i[1], height)
-                triangles += meshmaker.fill(i[0], i[1], 0)
-                triangles += meshmaker.extrude(i[0], i[1], 0, height)
-        else:
-            for i in profiles:
-                triangles += meshmaker.fill(*meshmaker.rotate_profile_around_origin(i[0], i[1], helicalization), height)
-                triangles += meshmaker.fill(i[0], i[1], 0)
-                triangles += meshmaker.helix_extrude(i[0], i[1], helicalization, height, 0)
-        meshmaker.raise_resolution()
-        meshmaker.export_mesh(filename, meshmaker.convert_to_mesh(triangles))
+        filename = QFileDialog().getSaveFileName(askwindow, 'Save 3D model', filter='STL 3D model (*.stl)')[0]
+        if filename != '':
+            if not filename.endswith('.stl'):
+                filename += '.stl'
+            triangles = []
+            meshmaker.lower_resolution(1)
+            if helicalization == 0:
+                for i in profiles:
+                    triangles += meshmaker.fill(i[0], i[1], height)
+                    triangles += meshmaker.fill(i[0], i[1], 0)
+                    triangles += meshmaker.extrude(i[0], i[1], 0, height)
+            else:
+                for i in profiles:
+                    triangles += meshmaker.fill(*meshmaker.rotate_profile_around_origin(i[0], i[1], helicalization), height)
+                    triangles += meshmaker.fill(i[0], i[1], 0)
+                    triangles += meshmaker.helix_extrude(i[0], i[1], helicalization, height, 0)
+            meshmaker.raise_resolution(1)
+            meshmaker.export_mesh(filename, meshmaker.convert_to_mesh(triangles))
+    proceed_btn.clicked.connect(proceed)
+    askwindow.show()
