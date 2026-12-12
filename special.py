@@ -106,7 +106,7 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
 
         meshmaker.lower_resolution(4)
         im = []
-        for angle in range(0, 360, 30):
+        for angle in range(0, 360, 15):
             x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
             x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
             xp, yp = meshmaker.stitch(x1, y1, x2, y2)
@@ -266,7 +266,7 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
                 triangles += meshmaker.fill(xp2, yp2, turbine.h)
                 triangles += meshmaker.extrude(xp2, yp2, 0, turbine.h)
 
-            for angle in range(0, 360, 30):
+            for angle in range(0, 360, 15):
                 parts = []
                 color = [1]
                 c = 0
