@@ -105,18 +105,22 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
         meshes.append(meshmaker.extrude(xp, yp, 0, turbine.h))
 
         meshmaker.lower_resolution(4)
-        x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
-        x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
-        xp, yp = meshmaker.stitch(x1, y1, x2, y2)
-        img1 = simple_render.render_extrude(simple_render.convert_to_points(xp, yp, turbine.d), turbine.d * 2, 2)
-        
-        x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0, inside=True)
-        x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
-        xp, yp = meshmaker.stitch(x1, y1, x2, y2)
-        img2 = simple_render.render_extrude(simple_render.convert_to_points(xp, yp, turbine.d), turbine.d * 2, 3)
-        img2.alpha_composite(img1)
-        meshmaker.lower_resolution(1)
+        im = []
+        for angle in range(0, 360, 30):
+            x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
+            x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
+            xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+            xp, yp = meshmaker.rotate_profile_around_origin(xp, yp, angle)
+            p1 = simple_render.convert_to_points(xp, yp, turbine.d)
 
+            x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0, inside=True)
+            x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
+            xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+            xp, yp = meshmaker.rotate_profile_around_origin(xp, yp, angle)
+            p2 = simple_render.convert_to_points(xp, yp, turbine.d)
+            img = simple_render.render_extrude([p1, p2], turbine.d * 2, [2, 3])
+            im.append(img)
+        meshmaker.lower_resolution(1)
     else:
         x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
         x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
@@ -253,22 +257,26 @@ performance of the turbine.', QMessageBox.StandardButton.Yes | QMessageBox.Stand
             extra.append(meshmaker.rotate_profile_around_origin(copy(xp), copy(yp), (360/no) * i))
         triangles = []
         if helicalization == 0:
-            imgs = []
             triangles += meshmaker.fill(xp, yp, 0)
             triangles += meshmaker.fill(xp, yp, turbine.h)
             triangles += meshmaker.extrude(xp, yp, 0, turbine.h)
-            color = 0
-            imgs.append(simple_render.render_extrude(simple_render.convert_to_points(xp, yp, turbine.d), turbine.d * 2, color+1))
             for i in extra:
                 xp2, yp2 = i
                 triangles += meshmaker.fill(xp2, yp2, 0)
                 triangles += meshmaker.fill(xp2, yp2, turbine.h)
                 triangles += meshmaker.extrude(xp2, yp2, 0, turbine.h)
-                color = (color + 1) % 3
-                imgs.append(simple_render.render_extrude(simple_render.convert_to_points(xp2, yp2, turbine.d), turbine.d * 2, color+1))
-            img = imgs[0]
-            for i in range(1, len(imgs)):
-                img.alpha_composite(imgs[i])
+
+            for angle in range(0, 360, 30):
+                parts = []
+                color = [1]
+                c = 0
+                parts.append(simple_render.convert_to_points(*meshmaker.rotate_profile_around_origin(xp, yp, angle), turbine.d))
+                for i in extra:
+                    xp2, yp2 = i
+                    c = (c + 1) % 3
+                    color.append(c+1)
+                    parts.append(simple_render.convert_to_points(*meshmaker.rotate_profile_around_origin(xp2, yp2, angle), turbine.d))
+                img = simple_render.render_extrude(parts, turbine.d * 2, color)
             if bottom:
                 xp, yp = [], []
                 rt = meshmaker.rotate_point
