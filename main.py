@@ -147,18 +147,17 @@ def make_3d_model(index: int):
             bottom = bottom_check.isChecked()
             helicalization = float(ha_text.text())
             precision = 1 / max(1, min(100, float(p_text.text())))
+            filename = QFileDialog().getSaveFileName(askwindow, "Save 3D model", filter='STL 3D model (*.stl)')[0]
+            if filename != '':
+                if filename[-4:] != '.stl':
+                    filename += '.stl'
+                lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v, askwindow, precision)
+                askwindow.destroy()
+            else:
+                askwindow.destroy()
         except:
             QMessageBox.critical(askwindow, 'Error', 'Top rotation angle value is invalid.')
             raise Exception("Top rotation angle value is invalid.")
-
-        filename = QFileDialog().getSaveFileName(askwindow, "Save 3D model", filter='STL 3D model (*.stl)')[0]
-        if filename != '':
-            if filename[-4:] != '.stl':
-                filename += '.stl'
-            lookup[turbines[index].kind]['func_3d'](turbines[index], top, bottom, helicalization, filename, v, askwindow, precision)
-            askwindow.destroy()
-        else:
-            askwindow.destroy()
 
     proceed_btn.clicked.connect(proceed)
 def tspec_params(index: int, twindow: QWidget):
