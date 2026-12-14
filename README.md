@@ -1,4 +1,5 @@
 # VAWTSoftware
+<img height="500" alt="image" src="https://github.com/user-attachments/assets/d6a71a44-dd39-48e9-a920-68d360156ce1" /><br>
 A program that makes vertical axis wind turbines
 
 ## What is VAWTSoftware?
@@ -8,9 +9,11 @@ VAWTSoftware is a program that offers you a set of tools that ease the creation 
 I (the creator of this program) am not an expert in vertical axis wind turbines or 3D modeling. This software might contain mistakes in certain technical areas. I built this mostly so that I could learn more about making wind turbines and 3D models. With this in mind, I still believe that one could find this program useful for making certain types of vertical axis wind turbines.
 
 ## Downloads
-* [**Windows 10/11 (x86_64)**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_Windows.zip)
-* [**Linux x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_Linux.zip)
-* [**MacOS x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.0.0/VAWTSoftware_MacOS.app.zip)
+* [**Windows 10/11 (x86_64)**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.1.0/VAWTSoftware-Windows.zip)
+
+* [**Linux x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.1.0/VAWTSoftware-Linux.zip)
+
+* [**MacOS x86_64**](https://github.com/DevMa7e1/VAWTSoftware/releases/download/v1.1.0/VAWTSoftware-MacOS.app.zip)
 
 ## How do you run the binaries?
 ### Linux
