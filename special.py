@@ -97,6 +97,23 @@ def regular_savonius_preview(turbine: Turbine):
     else:
         return turbine_render.render_helical(turbine, profiles, helicalization, 50)
 
+def regular_savonius_2d(turbine: Turbine, prec: float):
+    meshmaker.lower_resolution(1/prec)
+    thickness = turbine.specific['wall_thickness']
+    d = turbine.d / (2 - turbine.specific['beta'])
+    e = 2 * d - turbine.d
+    profiles = []
+    x1, y1 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d, -d + e / 2, 0, e / 2, 0)
+    x2, y2 = meshmaker.make_arc(-(d / 2 - e / 2), 0, d + thickness*2, -d + e / 2 - thickness, 0, e / 2 + thickness, 0)
+    xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+    profiles.append((xp, yp))
+    x1, y1 = meshmaker.make_arc(d / 2 - e / 2, 0, d, d - e / 2, 0, -e / 2, 0, inside=True)
+    x2, y2 = meshmaker.make_arc(d / 2 - e / 2, 0, d + thickness * 2, d - e / 2 + thickness, 0, -e / 2 - thickness, 0)
+    xp, yp = meshmaker.stitch(x1, y1, x2, y2)
+    profiles.append((xp, yp))
+    meshmaker.lower_resolution(1)
+    return profiles
+
 def regular_savonius_model(turbine: Turbine, top, bottom, filename, var: None, parent: QWidget, resolution: float):
     helicalization = turbine.r
     d = turbine.d / (2 - turbine.specific['beta'])
@@ -272,6 +289,28 @@ def darrieus_preview(turbine: Turbine):
     else:
         return turbine_render.render_helical(turbine, profiles, helicalization, 50)
 
+def darrieus_2d(turbine: Turbine, prec: float):
+    xp, yp = turbine.specific['airfoil']
+    xp, yp = xp.copy(), yp.copy()
+    scale = turbine.specific['chord_length']
+    no = int(turbine.specific['blades'])
+    for i in range(len(xp)):
+        xp[i] -= .5
+        xp[i] *= scale
+        yp[i] *= scale
+    xp, yp = meshmaker.rotate_profile_around_origin(xp, yp, turbine.specific['pitch'])
+    r = turbine.d / 2
+    for i in range(len(yp)):
+        yp[i] += r
+    extra = []
+    for i in range(1, no):
+        extra.append(meshmaker.rotate_profile_around_origin(copy(xp), copy(yp), (360/no) * i))
+    profiles = [(xp, yp)]
+    for i in extra:
+        xp2, yp2 = i
+        profiles.append((xp2, yp2))
+    return profiles
+
 def darrieus_model(turbine: Turbine, top, bottom, filename, var: None, parent: QWidget, resolution: float):
     helicalization = turbine.r
     xp, yp = turbine.specific['airfoil']
@@ -397,5 +436,5 @@ def darrieus_model(turbine: Turbine, top, bottom, filename, var: None, parent: Q
     except:
         QMessageBox.critical(parent, 'Error', 'Chord length or number of blades invalid.')
 
-lookup = {'regular_savonius': {'name': 'Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model, 'spec': regular_savonius_spec, 'pre3d': regular_savonius_pre3d, 'pre': regular_savonius_preview},
-         'darrieus': {'name': 'Darrieus', 'Cp': (0.3, 0.4), 'func': darrieus_display, 'func_3d': darrieus_model, 'spec': darrieus_spec, 'pre3d': darrieus_pre3d, 'pre': darrieus_preview}}
+lookup = {'regular_savonius': {'name': 'Savonius', 'Cp': (0.15, 0.25), 'func': regular_savonius_display, 'func_3d': regular_savonius_model, 'spec': regular_savonius_spec, 'pre3d': regular_savonius_pre3d, 'pre': regular_savonius_preview, '2d': regular_savonius_2d},
+         'darrieus': {'name': 'Darrieus', 'Cp': (0.3, 0.4), 'func': darrieus_display, 'func_3d': darrieus_model, 'spec': darrieus_spec, 'pre3d': darrieus_pre3d, 'pre': darrieus_preview, '2d': darrieus_2d}}

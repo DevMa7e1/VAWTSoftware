@@ -4,3 +4,4 @@ vtk
 trimesh
 scipy
 networkx
+PyQt6

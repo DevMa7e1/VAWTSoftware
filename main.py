@@ -89,6 +89,7 @@ def new_turbine():
     nbox.addWidget(label3)
 
     r_input = QLineEdit()
+    r_input.insert('0')
     nbox.addWidget(r_input)
 
     dropdown = QComboBox()
@@ -129,6 +130,12 @@ def turbine_data(index: int):
     specific_button.setText('Modify turbine specific parameters') 
     specific_button.clicked.connect(partial(turbine_specific_params, index, twindow))
     box.addWidget(specific_button)
+
+    render_button = QPushButton(twindow) 
+    render_button.setText('Render 2D image') 
+    render_button.clicked.connect(partial(render_turbine, index))
+    box.addWidget(render_button)
+
     big_box.addWidget(big_container)
 
 def make_3d_model(index: int):
@@ -199,6 +206,52 @@ def turbine_specific_params(index: int, twindow: QWidget):
         turbines[index].preview = lookup[turbines[index].kind]['pre'](turbines[index])
         turbine_data(index)
     done_check.clicked.connect(done)
+
+def render_turbine(index: int):
+    rwindow = QWidget()
+    box = QVBoxLayout()
+    rwindow.setLayout(box)
+    rwindow.setWindowTitle('Render turbine')
+
+    l = QLabel()
+    l.setText('Image height (px)')
+    box.addWidget(l)
+    r = QLineEdit()
+    r.insert('500')
+    box.addWidget(r)
+
+    l = QLabel()
+    l.setText('Precision (0.1 - 100)')
+    box.addWidget(l)
+    p = QLineEdit()
+    p.insert('1')
+    box.addWidget(p)
+
+    render_btn = QPushButton()
+    render_btn.setText('Render')
+    box.addWidget(render_btn)
+
+    def render():
+        try:
+            res = max(1, int(r.text()))
+            prec = max(0.1, min(100, float(p.text())))
+            profiles = lookup[turbines[index].kind]['2d'](turbines[index], prec)
+            helicalization = turbines[index].r
+            filename = QFileDialog.getSaveFileName(None, "Save 2D image render", filter='PNG 2D image file (*.png)')[0]
+            if filename != '':
+                if helicalization == 0:
+                    img = turbine_render.render_custom(turbines[index], profiles, res)
+                else:
+                    img = turbine_render.render_helical_custom(turbines[index], profiles, helicalization, res)
+                if not filename.endswith('.png'):
+                    filename += '.png'
+                img.save(filename)
+            QMessageBox.information(rwindow, 'Finished', '2D image render finished.')
+        except:
+            QMessageBox.critical(rwindow, 'Error', 'Values are invalid.')
+
+    render_btn.clicked.connect(render)
+    rwindow.show()
 
 window = MainWindow()
 window.show()

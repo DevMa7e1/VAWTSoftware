@@ -47,6 +47,25 @@ By default, the turbine generator is only able to make standard variations of th
 ### 2. The Profile Designer
 The profile designer allows you to use the capabilities of VAWTSoftware to make many other kinds of VAWT designs. This tool lets you replicate the 2D profile of most, if not all vertical axis wind turbines and then apply the 3D operations made available by the custom MeshMaker engine. It functions like a command line interface, all operations being done by inputting text commands into the program. This allows the designer to be usable even with limited computational resources.
 
+## How to create your first VAWT using VAWTSoftware
+When you first open VAWTSoftware, you're going to be met with a window that contains two buttons. To make a new wind turbine, click on the **Create new...** button.
+
+You can input any values you like for the height, diameter and top rotation angle (as long as they're not too big) or you can use these example values:
+| Name | Value |
+|---------|----------|
+| **Height (m)** | 1 |
+| **Diameter (m)** | 0.5 |
+| **Top rotation angle (deg)** | 0 |
+| Turbine type | Savonius |
+
+After pressing the **Create** button, you will be able to open the page of the turbine by clicking the **Savonius - 1** button that has appeared in the main window.
+
+Congratulations! You have created your first VAWT wind turbine. 
+
+If you would like to generate the 3D model of the turbine, just press the **Generate 3D model** button and use the default values.
+
+If you would like to generate a 2D render of the turbine, just press the **Render 2D image** button and use the default values.
+
 # Designer reference
 | Command | Arguments | Description | Example |
 |--------------|----------------|----------------|-------------|
@@ -86,7 +105,7 @@ That command would make a line from (0,0.5) to (0,0).
 5. `source venv/bin/activate` (modify for your shell)
 6. `pip install -r requirements.txt`
 7. `pip install pyinstaller`
-8. `python3 -m PyInstaller -F -n VAWTSoftware main.py --hidden-import='PIL._tkinter_finder'`
+8. `python3 -m PyInstaller -F -n VAWTSoftware main.py`
 
 The resulting executable can be found in the **dist** folder.
 
